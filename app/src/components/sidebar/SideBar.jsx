@@ -322,7 +322,7 @@ export function SideBar() {
 
         <div
           id="sideBarFolders"
-          class={`mt-4 mb-6 overflow-auto ${
+          class={`mt-4 mb-6 overflow-y-auto overflow-x-clip ${
             libraryData.userSettings.language === "fr"
               ? "large:h-[calc(100vh-18.4rem)] medium:h-[calc(100vh-22.2rem)]"
               : "h-[calc(100vh-18.4rem)]"
@@ -383,18 +383,7 @@ export function SideBar() {
                     <div class="flex items-center gap-2">
                       <button
                         type="button"
-                        class="tooltip-delayed-bottom small-btn transition:opacity opacity-0 duration-100 group-hover/options-reveal:opacity-100"
-                        onClick={async () => {
-                          await toggleCollapse(folderIndex());
-                        }}
-                        data-tooltip={translateText("sidebar.collapse")}
-                      >
-                        <ChevronArrow class={folder.collapse ? "-rotate-90" : "rotate-90"} />
-                      </button>
-
-                      <button
-                        type="button"
-                        class="tooltip-delayed-bottom small-btn transition:opacity opacity-0 duration-100 group-hover/options-reveal:opacity-100"
+                        class="tooltip-delayed-bottom-end small-btn transition:opacity opacity-0 duration-100 group-hover/options-reveal:opacity-100"
                         onClick={() => {
                           setSelectedFolder(folderIndex());
 
@@ -417,6 +406,19 @@ export function SideBar() {
                         data-tooltip={translateText("common.edit")}
                       >
                         <Edit />
+                      </button>
+
+                      <button
+                        type="button"
+                        class="tooltip-delayed-bottom-end small-btn transition:opacity opacity-0 duration-100 group-hover/options-reveal:opacity-100"
+                        onClick={async () => {
+                          await toggleCollapse(folderIndex());
+                        }}
+                        data-tooltip={
+                          folder.collapse ? translateText("sidebar.expand") : translateText("sidebar.collapse")
+                        }
+                      >
+                        <ChevronArrow class={folder.collapse ? "-rotate-90" : "rotate-90"} />
                       </button>
                     </div>
                   </div>
@@ -443,7 +445,7 @@ export function SideBar() {
           {/* uncategorized games */}
 
           <div
-            class="sideBarFolder mb-3 bg-card px-3 py-2"
+            class="sideBarFolder mb-3 overflow-visible bg-card px-3 py-2"
             id="uncategorizedFolder"
             onDragOver={(e) => {
               e.preventDefault();

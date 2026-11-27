@@ -76,6 +76,7 @@
   "sidebar.close_app": "close app",
   "sidebar.hide": "hide sidebar",
   "sidebar.collapse": "collapse",
+  "sidebar.expand": "expand",
   "sidebar.skip_to_games": "skip to games",
   "steam.import": "import Steam games",
   "steam.import_warning": "might not work perfectly!",

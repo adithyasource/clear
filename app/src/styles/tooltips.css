@@ -48,6 +48,17 @@ body.user-is-tabbing [class*="tooltip-delayed-"]:focus::after {
   margin-top: 5px;
 }
 
+/* edge-anchored variants ---- */
+
+.tooltip-bottom-end::after,
+.tooltip-delayed-bottom-end::after {
+  top: 100%;
+  left: auto;
+  right: 0;
+  transform: none;
+  margin-top: 5px;
+}
+
 .tooltip-center::after,
 .tooltip-delayed-center::after {
   top: 50%;
