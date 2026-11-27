@@ -5,6 +5,7 @@ import { gameAssetResults } from "@/data/api/sgdbAssets";
 import { copyImageIntoBin, downloadImageIntoBin } from "@/data/storage/imageStroage";
 import { pickExecutable, pickImage } from "@/data/system/locateDialog";
 import { setLibraryData } from "@/stores/libraryStore";
+import { advanceProgress, startProgress } from "@/stores/progressStore";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
 import { generateId } from "@/utils/generateId";
 import { translateText } from "@/utils/translateText";
@@ -31,10 +32,16 @@ export async function addGame({ name, favourite, gameLocation, gridImage, heroIm
     throw new Error("no game name");
   }
 
+  startProgress(4);
+
   const gridImagePath = await processImage({ imageType: "grid", imageData: gridImage });
+  advanceProgress();
   const heroImagePath = await processImage({ imageType: "hero", imageData: heroImage });
+  advanceProgress();
   const logoImagePath = await processImage({ imageType: "logo", imageData: logoImage });
+  advanceProgress();
   const iconImagePath = await processImage({ imageType: "icon", imageData: iconImage });
+  advanceProgress();
 
   setLibraryData(
     produce((data) => {
@@ -91,44 +98,50 @@ export async function updateGame(gameId, newData) {
 
   const updatedGame = JSON.parse(JSON.stringify(game));
 
+  startProgress(4);
+
   for (const key of ["grid", "hero", "logo", "icon"]) {
-    const field = `${key}Image`;
-    const pathField = `${key}ImagePath`;
+    try {
+      const field = `${key}Image`;
+      const pathField = `${key}ImagePath`;
 
-    const newValue = newData[field];
-    const newValueData = newValue.data;
+      const newValue = newData[field];
+      const newValueData = newValue.data;
 
-    const oldValueFile = game[pathField];
+      const oldValueFile = game[pathField];
 
-    if (!newValueData) {
-      if (oldValueFile) {
-        await deleteImage({ type: key, fileName: oldValueFile });
-        updatedGame[pathField] = null;
+      if (!newValueData) {
+        if (oldValueFile) {
+          await deleteImage({ type: key, fileName: oldValueFile });
+          updatedGame[pathField] = null;
+        }
+        continue;
       }
-      continue;
-    }
 
-    if (newValue.type === "remote") {
-      // will have to download new and delete old
-      updatedGame[pathField] = await downloadImageIntoBin({ type: key, origin: newValueData[newValue.index].url });
+      if (newValue.type === "remote") {
+        // will have to download new and delete old
+        updatedGame[pathField] = await downloadImageIntoBin({ type: key, origin: newValueData[newValue.index].url });
 
+        if (oldValueFile) {
+          deletionList.push({ type: key, fileName: oldValueFile });
+        }
+        continue;
+      }
+
+      let oldValueData;
       if (oldValueFile) {
+        oldValueData = await getImagePath({ type: key, fileName: oldValueFile });
+      }
+
+      if (oldValueData !== newValueData) {
+        // need to delete ${oldValue} and move in ${newValue}
+
+        updatedGame[pathField] = await copyImageIntoBin({ type: key, origin: newValueData });
+
         deletionList.push({ type: key, fileName: oldValueFile });
       }
-      continue;
-    }
-
-    let oldValueData;
-    if (oldValueFile) {
-      oldValueData = await getImagePath({ type: key, fileName: oldValueFile });
-    }
-
-    if (oldValueData !== newValueData) {
-      // need to delete ${oldValue} and move in ${newValue}
-
-      updatedGame[pathField] = await copyImageIntoBin({ type: key, origin: newValueData });
-
-      deletionList.push({ type: key, fileName: oldValueFile });
+    } finally {
+      advanceProgress();
     }
   }
 

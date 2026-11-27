@@ -3,6 +3,7 @@ import { produce } from "solid-js/store";
 import { gameAssetResults, steamGameSearchResults } from "../data/api/sgdbAssets";
 import { downloadImageIntoBin } from "../data/storage/imageStroage";
 import { setLibraryData } from "../stores/libraryStore";
+import { advanceProgress, startProgress } from "../stores/progressStore";
 import { setTotalImportedSteamGames, setTotalSteamGames } from "../stores/steamStore";
 import { getErrorMessage, logError } from "../utils/errorHandling";
 import { generateId } from "../utils/generateId";
@@ -25,6 +26,7 @@ export async function importSteamGames() {
     steamGameIds = steamGameIds.filter((x) => x !== 228980);
 
     setTotalSteamGames(steamGameIds.length);
+    startProgress(steamGameIds.length);
 
     const newGames = {};
     const allGameIds = [];
@@ -68,6 +70,7 @@ export async function importSteamGames() {
       } finally {
         processed++;
         setTotalImportedSteamGames(processed);
+        advanceProgress();
       }
     }
 
