@@ -48,13 +48,17 @@ async fn download_image(link: String, location: String) -> Result<(), String> {
     use std::process::Command;
 
     let mut command = if cfg!(target_os = "windows") {
+        // the url / path are passed as environment variables, never spliced into the
+        // script text, so a quote or `;` in the url cannot break out and run powershell.
         let mut cmd = Command::new("powershell");
         cmd.args([
             "-NoProfile",
             "-NonInteractive",
             "-Command",
-            &format!("Invoke-WebRequest -Uri '{}' -OutFile '{}'", link, location),
+            "$ErrorActionPreference='Stop'; Invoke-WebRequest -UseBasicParsing -Uri $env:CLEAR_DL_URL -OutFile $env:CLEAR_DL_OUT",
         ]);
+        cmd.env("CLEAR_DL_URL", &link);
+        cmd.env("CLEAR_DL_OUT", &location);
         cmd
     } else {
         let mut cmd = Command::new("curl");
