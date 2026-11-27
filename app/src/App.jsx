@@ -18,7 +18,7 @@ import { checkIfConnectedToInternet, checkIfConnectedToServer } from "@/utils/in
 import { LoadingModal } from "./components/modal/Loading.jsx";
 import { addEventListeners } from "./services/keyboardService.js";
 import { toggleSideBar } from "./services/userSettingsService.js";
-import { initApplicationStore, windowWidth } from "./stores/applicationStore.js";
+import { initApplicationStore, libraryReady, setLibraryReady, windowWidth } from "./stores/applicationStore.js";
 import { libraryData } from "./stores/libraryStore.js";
 import { closeModal, openModal } from "./stores/modalStore.js";
 import { search } from "./stores/searchStore.js";
@@ -135,6 +135,9 @@ function App() {
       triggerToast(err.message);
     }
 
+    // only now let the "no data yet" welcome screen / cards render
+    setLibraryReady(true);
+
     initApplicationStore();
 
     addEventListeners();
@@ -176,7 +179,7 @@ function App() {
             <SideBar />
           </div>
         </Show>
-        <Show when={libraryData.folders.length === 0}>
+        <Show when={libraryReady() && libraryData.folders.length === 0}>
           <div class="absolute flex h-screen flex-col items-center justify-center overflow-y-scroll py-5 pr-7.5">
             <div class="z-50!">
               <p class="subtle-text">

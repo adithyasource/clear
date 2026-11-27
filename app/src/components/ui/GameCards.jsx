@@ -92,13 +92,16 @@ export function GameCards(props) {
                       </div>
                     }
                   >
-                    <div class="relative flex items-center justify-center">
-                      <img
-                        class="relative z-10 mb-[7px] aspect-2/3 w-full group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden"
-                        src={grid()}
-                        alt=""
-                      />
-                    </div>
+                    {/* blank until the file path resolves so no broken-image glyph flashes in */}
+                    <Show when={grid()} fallback={<div class="mb-[7px] aspect-2/3 w-full" />}>
+                      <div class="relative flex items-center justify-center">
+                        <img
+                          class="relative z-10 mb-[7px] aspect-2/3 w-full group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden"
+                          src={grid()}
+                          alt=""
+                        />
+                      </div>
+                    </Show>
                   </Show>
                 </div>
               }
@@ -124,11 +127,13 @@ export function GameCards(props) {
                 </Show>
 
                 <div class="absolute inset-0 opacity-80 duration-500 motion-reduce:duration-100 dark:bg-blend-screen dark:blur-[30px] dark:group-hover:blur-[50px]">
-                  <img
-                    class="absolute inset-0 opacity-0 duration-500 motion-reduce:duration-100 dark:opacity-40 dark:group-hover:opacity-60"
-                    src={grid()}
-                    alt=""
-                  />
+                  <Show when={grid()}>
+                    <img
+                      class="absolute inset-0 opacity-0 duration-500 motion-reduce:duration-100 dark:opacity-40 dark:group-hover:opacity-60"
+                      src={grid()}
+                      alt=""
+                    />
+                  </Show>
                   <div class="aspect-2/3 w-full bg-media-glow" alt="" />
                 </div>
               </div>
