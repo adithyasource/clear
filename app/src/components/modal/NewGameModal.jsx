@@ -168,10 +168,10 @@ export function NewGameModal() {
               setFavourite((x) => !x);
             }}
           >
-            <Show when={favourite()} fallback={<div class="w-max!">{translateText("game.favourite")}</div>}>
+            <Show when={favourite()} fallback={<div class="w-max!">{translateText("common.favourite")}</div>}>
               <div class="relative">
-                <div class="w-max!">{translateText("game.favourite")}</div>
-                <div class="absolute inset-0 w-max! opacity-70 blur-[5px]">{translateText("game.favourite")}</div>
+                <div class="w-max!">{translateText("common.favourite")}</div>
+                <div class="absolute inset-0 w-max! opacity-70 blur-[5px]">{translateText("common.favourite")}</div>
               </div>
             </Show>
           </button>
