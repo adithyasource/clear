@@ -16,9 +16,9 @@ import { triggerToast } from "@/stores/toastStore.js";
 import { translateText } from "@/utils/translateText";
 import { ChevronArrow } from "../../libraries/Icons";
 import { toggleSideBar } from "../../services/userSettingsService";
-import { setSearch } from "../../stores/searchStore";
 import { setSelectedFolder } from "../../stores/selectedFolderStore";
 import { EditFolderModal } from "../modal/EditFolderModal";
+import { SearchInput } from "../ui/SearchInput.jsx";
 
 export function SideBar() {
   const [showContentSkipButton, setShowContentSkipButton] = createSignal(false);
@@ -262,17 +262,7 @@ export function SideBar() {
             }}
             class="w-full"
           >
-            <input
-              aria-autocomplete="none"
-              type="text"
-              id="searchInput"
-              name=""
-              class="input-field w-full"
-              placeholder={translateText("search.title")}
-              onInput={(e) => {
-                setSearch(e.currentTarget.value);
-              }}
-            />
+            <SearchInput id="searchInput" class="w-full" />
           </form>
           <button
             type="button"

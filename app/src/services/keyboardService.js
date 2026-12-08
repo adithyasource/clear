@@ -2,6 +2,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { NewFolderModal } from "@/components/modal/NewFolderModal.jsx";
 import { NewGameModal } from "@/components/modal/NewGameModal.jsx";
 import { NotepadModal } from "@/components/modal/NotepadModal.jsx";
+import { SearchModal } from "@/components/modal/SearchModal.jsx";
 import { SettingsModal } from "@/components/modal/SettingsModal.jsx";
 import { writeUpdateData } from "@/services/libraryService.js";
 import { toggleSideBar } from "@/services/userSettingsService.js";
@@ -12,30 +13,48 @@ import { triggerToast } from "@/stores/toastStore.js";
 import { translateText } from "@/utils/translateText";
 
 function handleTabAndMouseBehaviour() {
-  // adds user-is-tabbing to body whenever tab is used
-  // used for changing tooltip delay
+  self.addEventListener("keydown", handleTabKey);
+}
 
-  function handleFirstTab(e) {
-    if (e.key === "Tab") {
-      document.body.classList.add("user-is-tabbing");
-      self.removeEventListener("keydown", handleFirstTab);
-      self.addEventListener("mousedown", handleMouseDown);
-      setUserIsTabbing(document.body.classList.contains("user-is-tabbing"));
-    }
-  }
+// adds user-is-tabbing to body whenever tab is used
+// used for changing tooltip delay
+function handleTabKey(e) {
+  if (e.key !== "Tab") return;
 
-  function handleMouseDown() {
-    document.body.classList.remove("user-is-tabbing");
-    self.removeEventListener("mousedown", handleMouseDown);
-    self.addEventListener("keydown", handleFirstTab);
-    setUserIsTabbing(document.body.classList.contains("user-is-tabbing"));
-  }
+  enableKeyboardMode();
+}
 
-  self.addEventListener("keydown", handleFirstTab);
+function enableKeyboardMode() {
+  document.body.classList.add("user-is-tabbing");
+  setUserIsTabbing(true);
+
+  self.removeEventListener("keydown", handleTabKey);
+  self.addEventListener("mousedown", handleMouseDown);
+}
+
+function handleMouseDown() {
+  disableKeyboardMode();
+}
+
+export function disableKeyboardMode() {
+  document.body.classList.remove("user-is-tabbing");
+  setUserIsTabbing(false);
+
+  self.removeEventListener("mousedown", handleMouseDown);
+  self.addEventListener("keydown", handleTabKey);
 }
 
 export function addEventListeners() {
   handleTabAndMouseBehaviour();
+
+  // escape drops keyboard focus styling before anything else reacts to it
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Escape") disableKeyboardMode();
+    },
+    true,
+  );
 
   // disabling right click
   document.addEventListener("contextmenu", (event) => event.preventDefault());
@@ -84,14 +103,30 @@ export function addEventListeners() {
           break;
 
         // focuses game search bar
-        case "KeyF":
+        case "KeyF": {
           e.preventDefault();
+
+          if (modalState()?.type === "search") {
+            document.getElementById("searchModalInput")?.focus();
+            break;
+          }
+
           if (modalState()) {
             triggerToast(translateText("close current dialog"));
             return;
           }
-          document.querySelector("#searchInput").focus();
+
+          const searchInput = document.getElementById("searchInput");
+
+          if (searchInput) {
+            enableKeyboardMode();
+            searchInput.focus();
+            break;
+          }
+
+          openModal({ type: "search", component: SearchModal });
           break;
+        }
 
         // opens new game modal
         case "KeyN":
