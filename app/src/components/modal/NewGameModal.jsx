@@ -132,6 +132,19 @@ export function NewGameModal() {
     return element instanceof HTMLInputElement;
   }
 
+  // moves focus from the game name input onto the hovered asset
+  // so that the a / d asset scrolling keys work right after typing a name
+  function focusHoveredAsset(element) {
+    const activeElement = document.activeElement;
+
+    const activeElementIsTyping =
+      activeElement instanceof HTMLInputElement || activeElement instanceof HTMLTextAreaElement;
+
+    if (!activeElementIsTyping || activeElement === element) return;
+
+    element?.focus({ preventScroll: true });
+  }
+
   onMount(() => {
     function handleHoveredAssetKeyDown(e) {
       if (userIsTabbing() || !hoveredAsset() || isTypingTarget(document.activeElement)) return;
@@ -252,7 +265,8 @@ export function NewGameModal() {
           onMouseOver={(_e) => {
             showRightClickTip(true);
           }}
-          onMouseEnter={() => {
+          onMouseEnter={(e) => {
+            focusHoveredAsset(e.currentTarget);
             setHoveredAsset("grid");
           }}
           onMouseLeave={() => {
@@ -311,7 +325,8 @@ export function NewGameModal() {
                 selectImageFileLocation(setHeroImage);
               }}
               onScroll={() => {}}
-              onMouseEnter={() => {
+              onMouseEnter={(e) => {
+                focusHoveredAsset(e.currentTarget);
                 setHoveredAsset("hero");
               }}
               onMouseLeave={() => {
@@ -386,7 +401,8 @@ export function NewGameModal() {
                 setLogoImage({ type: "local", data: undefined });
               }}
               onScroll={() => {}}
-              onMouseEnter={() => {
+              onMouseEnter={(e) => {
+                focusHoveredAsset(e.currentTarget);
                 setHoveredAsset("logo");
               }}
               onMouseLeave={() => {
@@ -445,7 +461,8 @@ export function NewGameModal() {
                 setIconImage({ type: "local", data: undefined });
               }}
               onScroll={() => {}}
-              onMouseEnter={() => {
+              onMouseEnter={(e) => {
+                focusHoveredAsset(e.currentTarget);
                 setHoveredAsset("icon");
               }}
               onMouseLeave={() => {
