@@ -5,6 +5,7 @@ import { gameAssetResults } from "@/data/api/sgdbAssets";
 import { copyImageIntoBin, downloadImageIntoBin } from "@/data/storage/imageStroage";
 import { pickExecutable, pickImage } from "@/data/system/locateDialog";
 import { setLibraryData } from "@/stores/libraryStore";
+import { checkGameFile } from "@/services/gameFileService.js";
 import { advanceProgress, startProgress } from "@/stores/progressStore";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
 import { generateId } from "@/utils/generateId";
@@ -43,9 +44,11 @@ export async function addGame({ name, favourite, gameLocation, gridImage, heroIm
   const iconImagePath = await processImage({ imageType: "icon", imageData: iconImage });
   advanceProgress();
 
+  const gameId = generateId();
+
   setLibraryData(
     produce((data) => {
-      data.games[generateId()] = {
+      data.games[gameId] = {
         name,
         gameLocation,
         favourite,
@@ -60,6 +63,8 @@ export async function addGame({ name, favourite, gameLocation, gridImage, heroIm
   );
 
   await writeUpdateData();
+
+  checkGameFile(gameId);
 }
 
 export async function deleteGame({ gameId }) {
@@ -87,6 +92,8 @@ export async function deleteGame({ gameId }) {
   );
 
   await writeUpdateData();
+
+  checkGameFile(gameId);
 }
 
 export async function updateGame(gameId, newData) {
@@ -164,6 +171,8 @@ export async function updateGame(gameId, newData) {
   );
 
   await writeUpdateData();
+
+  checkGameFile(gameId);
 }
 
 export async function selectGameLocation(setter) {

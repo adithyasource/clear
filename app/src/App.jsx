@@ -13,6 +13,7 @@ import "./App.css";
 import { Toast } from "@/components/Toast.jsx";
 import { ContextMenu } from "@/components/ui/ContextMenu.jsx";
 import { getData } from "@/services/libraryService.js";
+import { checkGameFiles } from "@/services/gameFileService.js";
 import { importSteamGames } from "@/services/steamService.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { checkIfConnectedToInternet, checkIfConnectedToServer } from "@/utils/internet.js";
@@ -138,6 +139,9 @@ function App() {
 
     // only now let the "no data yet" welcome screen / cards render
     setLibraryReady(true);
+
+    // flags every game whose location no longer exists
+    checkGameFiles();
 
     initApplicationStore();
 

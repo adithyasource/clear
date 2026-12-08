@@ -36,6 +36,7 @@
   "game.locate": "locate game",
   "game.name": "name of game",
   "game.no_file": "no game file",
+  "game.no_file_short": "no file",
   "game.open_containing_folder": "open containing folder",
   "game.title": "game title",
   "game.empty_asset": "right click to empty image selection",

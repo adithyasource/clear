@@ -1,14 +1,15 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { createResource, For, Show } from "solid-js";
 import { GamePopUpModal } from "@/components/modal/GamePopUp.jsx";
+import { MissingFileDot, gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { openGame } from "@/services/gameService.js";
 import { libraryData } from "@/stores/libraryStore";
 import { openModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { preloadGameModalImages } from "@/utils/preloadGameImages.js";
-import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { translateText } from "@/utils/translateText";
 import { getImagePath } from "../../data/storage/imageStroage";
+import { missingGames } from "../../stores/gameFileStore";
 import { setSelectedGame } from "../../stores/selectedGameStore";
 
 export function GameCards(props) {
@@ -35,7 +36,7 @@ export function GameCards(props) {
         return (
           <button
             type="button"
-            class="gameCard group relative w-full cursor-pointer bg-transparent p-0"
+            class="gameCard group relative w-full cursor-pointer bg-transparent p-0 hover:z-10"
             id={index() === 0 ? "firstGameCard" : ""}
             onPointerEnter={async () => {
               await preloadModalAssets();
@@ -79,7 +80,7 @@ export function GameCards(props) {
             <Show
               when={game().favourite}
               fallback={
-                <div class="relative w-full">
+                <div class="relative mb-[7px] w-full">
                   <Show
                     when={game().gridImagePath}
                     fallback={
@@ -88,25 +89,29 @@ export function GameCards(props) {
                           <span class="absolute z-100 max-w-[50%]!">{gameId}</span>
                         </Show>
 
-                        <div class="relative z-10 mb-[7px] aspect-2/3 w-full bg-media-placeholder group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden" />
+                        <div class="relative z-10 aspect-2/3 w-full bg-media-placeholder group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden" />
                       </div>
                     }
                   >
                     {/* blank until the file path resolves so no broken-image glyph flashes in */}
-                    <Show when={grid()} fallback={<div class="mb-[7px] aspect-2/3 w-full" />}>
+                    <Show when={grid()} fallback={<div class="aspect-2/3 w-full" />}>
                       <div class="relative flex items-center justify-center">
                         <img
-                          class="relative z-10 mb-[7px] aspect-2/3 w-full group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden"
+                          class="relative z-10 aspect-2/3 w-full group-hover:outline-2 group-hover:outline-game-outline-group group-hover:outline-hidden"
                           src={grid()}
                           alt=""
                         />
                       </div>
                     </Show>
                   </Show>
+                  <MissingFileDot
+                    show={missingGames()[gameId]}
+                    class="tooltip-bottom-end absolute! right-[7px] bottom-[7px] z-20"
+                  />
                 </div>
               }
             >
-              <div class="relative w-full">
+              <div class="relative mb-[7px] w-full">
                 <Show
                   when={grid()}
                   fallback={
@@ -114,12 +119,12 @@ export function GameCards(props) {
                       <Show when={!libraryData.userSettings.gameTitle}>
                         <span class="absolute z-100 max-w-[50%]!">{gameId}</span>
                       </Show>
-                      <div class="relative z-10 mb-[7px] aspect-2/3 w-full bg-media-placeholder outline-4 outline-game-outline outline-hidden duration-200 hover:outline-game-outline-hover group-hover:outline-game-outline-hover motion-reduce:duration-100" />
+                      <div class="relative z-10 aspect-2/3 w-full bg-media-placeholder outline-4 outline-game-outline outline-hidden duration-200 hover:outline-game-outline-hover group-hover:outline-game-outline-hover motion-reduce:duration-100" />
                     </div>
                   }
                 >
                   <img
-                    class="relative z-10 mb-[7px] outline-4 outline-game-outline outline-hidden duration-200 hover:outline-game-outline-hover group-hover:outline-game-outline-hover motion-reduce:duration-100"
+                    class="relative z-10 outline-4 outline-game-outline outline-hidden duration-200 hover:outline-game-outline-hover group-hover:outline-game-outline-hover motion-reduce:duration-100"
                     src={grid()}
                     alt=""
                     width="100%"
@@ -136,6 +141,10 @@ export function GameCards(props) {
                   </Show>
                   <div class="aspect-2/3 w-full bg-media-glow" alt="" />
                 </div>
+                <MissingFileDot
+                  show={missingGames()[gameId]}
+                  class="tooltip-bottom-end absolute! right-[7px] bottom-[7px] z-20"
+                />
               </div>
             </Show>
             <Show when={libraryData.userSettings.gameTitle}>
@@ -143,7 +152,7 @@ export function GameCards(props) {
                 <span class="text-left text-foreground">{game().name}</span>
               </div>
             </Show>
-            <Tooltip content={game().gameLocation ? translateText("common.play") : translateText("game.no_file")} />
+            <Tooltip content={gameFileTooltip(gameId)} />
           </button>
         );
       }}

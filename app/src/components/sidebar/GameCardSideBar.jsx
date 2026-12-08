@@ -1,12 +1,12 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { createResource, Show } from "solid-js";
 import { GamePopUpModal } from "@/components/modal/GamePopUp.jsx";
+import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { openGame } from "@/services/gameService.js";
 import { openModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { preloadGameModalImages } from "@/utils/preloadGameImages.js";
-import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { translateText } from "@/utils/translateText";
 import { getImagePath } from "../../data/storage/imageStroage";
 import { libraryData } from "../../stores/libraryStore";
 import { setSelectedGame } from "../../stores/selectedGameStore";
@@ -91,7 +91,7 @@ export function GameCardSideBar({ gameId, gameIndex, folderName, folderIndex }) 
       <span class="truncate-text max-w-[85%] text-left text-muted transition active:text-muted-strong">
         {game().name}
       </span>
-      <Tooltip content={game().gameLocation ? translateText("common.play") : translateText("error.no_game_file")} />
+      <Tooltip content={gameFileTooltip(gameId)} />
     </button>
   );
 }

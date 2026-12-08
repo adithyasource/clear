@@ -211,6 +211,41 @@ export function SaveDisk() {
   );
 }
 
+export function SaveDiskBroken() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M13.1716 1.00012H3C1.89543 1.00012 1 1.89556 1 3.00013V13.0001C1 13.5765 1 15.0001 1 15.5001L15.5 3.00012L14.5858 1.58591C14 1.00012 13.702 1.00012 13.1716 1.00012Z"
+        class="stroke-foreground"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M16.5054 21.0003C17.61 21.0003 18.5054 20.1049 18.5054 19.0003V8.82871C18.5054 8.29826 18.2947 7.78956 17.9196 7.41448L17.4997 7.00012L2 20.5001C2.3575 20.8346 1.97725 21.0003 2.50544 21.0003H16.5054Z"
+        class="stroke-foreground"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M13 4.91679V2.00012M10.5 7.00012H5V2.00012"
+        class="stroke-foreground"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M8.55 15.0001H14.5V21.0001M4.5 21.0001V18.6819"
+        class="stroke-foreground"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function TrashDelete() {
   return (
     <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

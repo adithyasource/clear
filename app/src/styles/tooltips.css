@@ -67,7 +67,7 @@ body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content > .tip-sec
   left: auto;
   right: 0;
   transform: none;
-  padding-top: 5px;
+  padding-top: 12px;
 }
 
 .tooltip-center > .tip-content,
