@@ -7,7 +7,9 @@ import { openGame } from "@/services/gameService.js";
 import { openModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { preloadGameModalImages } from "@/utils/preloadGameImages.js";
+import { translateText } from "@/utils/translateText";
 import { getImagePath } from "../../data/storage/imageStroage";
+import { missingGames } from "../../stores/gameFileStore";
 import { libraryData } from "../../stores/libraryStore";
 import { setSelectedGame } from "../../stores/selectedGameStore";
 
@@ -60,7 +62,17 @@ export function GameCardSideBar({ gameId, gameIndex, folderName, folderIndex }) 
         e.srcElement.classList.remove("dragging");
       }}
       onClick={async (e) => {
-        if (e.ctrlKey && game().gameLocation) {
+        if (e.ctrlKey) {
+          if (!game().gameLocation) {
+            triggerToast(translateText("game.no_file"));
+            return;
+          }
+
+          if (missingGames()[gameId]) {
+            triggerToast(translateText("game.no_file"));
+            return;
+          }
+
           try {
             const res = await openGame(game().gameLocation);
             if (res?.ok) {
