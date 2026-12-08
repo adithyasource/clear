@@ -169,7 +169,7 @@ export function addEventListeners() {
           break;
 
         // toggles sidebar
-        case "Backslash":
+        case "KeyS":
           e.preventDefault();
           if (modalState()) {
             triggerToast(translateText("close current dialog before toggling sidebar"));

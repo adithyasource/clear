@@ -35,7 +35,7 @@ export function Hotkeys(props) {
           {translateText("sidebar.open_notepad")}
         </div>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + \\</div>
+          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + s</div>
 
           {translateText("sidebar.hide")}
         </div>
