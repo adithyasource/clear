@@ -2,6 +2,7 @@
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { LoadingTextAndIcon } from "@/components/modal/Loading";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { gameSearchResults } from "@/data/api/sgdbAssets.js";
 import { ChevronArrow, Close, SaveDisk } from "@/libraries/Icons.jsx";
 import {
@@ -14,6 +15,7 @@ import {
 import { libraryData } from "@/stores/libraryStore";
 import { closeModal, modalShowCloseConfirm, setConfirmWhileClosing } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
+import { assetTooltip, delayedLoading } from "@/utils/assetTooltip.jsx";
 import { checkIfConnectedToInternet, checkIfConnectedToServer } from "@/utils/internet.js";
 import { getExecutableFileName, getExecutableParentFolder } from "@/utils/paths.js";
 import { translateText } from "@/utils/translateText";
@@ -26,6 +28,11 @@ export function NewGameModal() {
   const [showHeroImageLoading, setShowHeroImageLoading] = createSignal(false);
   const [showLogoImageLoading, setShowLogoImageLoading] = createSignal(false);
   const [showIconImageLoading, setShowIconImageLoading] = createSignal(false);
+
+  const gridTooltipLoading = delayedLoading(showGridImageLoading);
+  const heroTooltipLoading = delayedLoading(showHeroImageLoading);
+  const logoTooltipLoading = delayedLoading(showLogoImageLoading);
+  const iconTooltipLoading = delayedLoading(showIconImageLoading);
 
   const [gameLocation, setGameLocation] = createSignal();
 
@@ -242,13 +249,13 @@ export function NewGameModal() {
             onClick={() => {
               closeModal();
             }}
-            data-tooltip={translateText("common.close")}
           >
             {modalShowCloseConfirm() ? (
               <span class="danger-text whitespace-nowrap">{translateText("common.hit_confirm")}</span>
             ) : (
               <Close />
             )}
+            <Tooltip content={translateText("common.close")} />
           </button>
         </div>
       </div>
@@ -287,16 +294,7 @@ export function NewGameModal() {
           onContextMenu={() => {
             setGridImage({ type: "local", data: undefined });
           }}
-          class="tooltip-center aspect-2/3 h-[400px] cursor-pointer overflow-hidden bg-media-placeholder p-0 max-large:h-[300px]"
-          data-tooltip={
-            gridImage().type === "remote"
-              ? showGridImageLoading() === false
-                ? userIsTabbing()
-                  ? `${gridImage().index + 1} / ${gridImage().data.length} ${translateText("assets.arrow_keys")}`
-                  : `${gridImage().index + 1} / ${gridImage().data.length} ${translateText("assets.scroll")}`
-                : `${gridImage().index + 1} / ${gridImage().data.length} ${translateText("common.loading")}`
-              : translateText("assets.cover")
-          }
+          class="press-image tooltip-bottom aspect-2/3 h-[400px] cursor-pointer bg-media-placeholder p-0 max-large:h-[300px]"
         >
           <img
             src={
@@ -312,6 +310,9 @@ export function NewGameModal() {
             onLoad={() => {
               setShowGridImageLoading(false);
             }}
+          />
+          <Tooltip
+            content={assetTooltip(gridImage(), gridTooltipLoading(), translateText("assets.cover"), changeHoveredAsset)}
           />
         </button>
 
@@ -347,16 +348,7 @@ export function NewGameModal() {
               onContextMenu={() => {
                 setHeroImage({ type: "local", data: undefined });
               }}
-              class="tooltip-center aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
-              data-tooltip={
-                heroImage().type === "remote"
-                  ? showHeroImageLoading() === false
-                    ? userIsTabbing()
-                      ? `${heroImage().index + 1} / ${heroImage().data.length} ${translateText("assets.arrow_keys")}`
-                      : `${heroImage().index + 1} / ${heroImage().data.length} ${translateText("assets.scroll")}`
-                    : `${heroImage().index + 1} / ${heroImage().data.length} ${translateText("common.loading")}`
-                  : translateText("assets.hero")
-              }
+              class="press-image tooltip-center aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
             >
               <img
                 src={
@@ -387,6 +379,15 @@ export function NewGameModal() {
                 }}
                 alt=""
                 class="absolute inset-0 -z-10 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
+              />
+
+              <Tooltip
+                content={assetTooltip(
+                  heroImage(),
+                  heroTooltipLoading(),
+                  translateText("assets.hero"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
 
@@ -420,18 +421,9 @@ export function NewGameModal() {
                   }
                 }
               }}
-              class={`absolute! tooltip-center bottom-[70px] left-[20px] z-100 h-[90px] w-[250px] cursor-pointer p-[2px]! max-large:h-[90px] max-large:w-[243px] ${
+              class={`press-image absolute! tooltip-bottom bottom-[70px] left-[20px] z-100 h-[90px] w-[250px] cursor-pointer p-[2px]! max-large:h-[90px] max-large:w-[243px] ${
                 logoImage().data ? "asset-filled" : "asset-empty"
               } `}
-              data-tooltip={
-                logoImage().type === "remote"
-                  ? showLogoImageLoading() === false
-                    ? userIsTabbing()
-                      ? `${logoImage().index + 1} / ${logoImage().data.length} ${translateText("assets.arrow_keys")}`
-                      : `${logoImage().index + 1} / ${logoImage().data.length} ${translateText("assets.scroll")}`
-                    : `${logoImage().index + 1} / ${logoImage().data.length} ${translateText("common.loading")}`
-                  : translateText("assets.logo")
-              }
             >
               <img
                 src={
@@ -447,6 +439,14 @@ export function NewGameModal() {
                 onLoad={() => {
                   setShowLogoImageLoading(false);
                 }}
+              />
+              <Tooltip
+                content={assetTooltip(
+                  logoImage(),
+                  logoTooltipLoading(),
+                  translateText("assets.logo"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
           </div>
@@ -480,18 +480,9 @@ export function NewGameModal() {
                   }
                 }
               }}
-              class={`group tooltip-bottom relative cursor-pointer p-0 ${
+              class={`press-image group tooltip-bottom relative cursor-pointer p-0 ${
                 iconImage().data ? "asset-filled-minimal" : "asset-empty"
               }`}
-              data-tooltip={
-                iconImage().type === "remote"
-                  ? showIconImageLoading() === false
-                    ? userIsTabbing()
-                      ? `${iconImage().index + 1} / ${iconImage().data.length} ${translateText("assets.arrow_keys")}`
-                      : `${iconImage().index + 1} / ${iconImage().data.length} ${translateText("assets.scroll")}`
-                    : `${iconImage().index + 1} / ${iconImage().data.length} ${translateText("common.loading")}`
-                  : translateText("assets.icon")
-              }
             >
               <img
                 src={
@@ -507,6 +498,14 @@ export function NewGameModal() {
                 onLoad={() => {
                   setShowIconImageLoading(false);
                 }}
+              />
+              <Tooltip
+                content={assetTooltip(
+                  iconImage(),
+                  iconTooltipLoading(),
+                  translateText("assets.icon"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
 
@@ -609,11 +608,11 @@ export function NewGameModal() {
       </div>
 
       <div class="flex w-336 justify-between max-large:w-244">
-        <Show when={showRightClickTip()}>
-          <span class="opacity-50">{translateText("game.empty_asset")}</span>
-        </Show>
         <Show when={searchResults()}>
           <span class="opacity-80">{translateText("game.select_official_name")}</span>
+        </Show>
+        <Show when={showRightClickTip()}>
+          <span class="ml-auto opacity-50">{translateText("game.empty_asset")}</span>
         </Show>
       </div>
 
@@ -625,9 +624,9 @@ export function NewGameModal() {
               document.getElementById("SGDBGamesContainer").scrollLeft -= 40;
             }}
             class="tooltip-delayed-bottom cursor-pointer"
-            data-tooltip={translateText("assets.scroll_left")}
           >
             <ChevronArrow />
+            <Tooltip content={translateText("assets.scroll_left")} />
           </button>
           <div id="SGDBGamesContainer" class="SGDBGamesContainer flex gap-6 overflow-x-auto scroll-smooth">
             <For each={searchResults()}>
@@ -673,11 +672,11 @@ export function NewGameModal() {
               document.getElementById("SGDBGamesContainer").scrollLeft += 40;
             }}
             class="tooltip-delayed-bottom cursor-pointer"
-            data-tooltip={translateText("assets.scroll_right")}
           >
             <div class="rotate-180">
               <ChevronArrow />
             </div>
+            <Tooltip content={translateText("assets.scroll_right")} />
           </button>
         </div>
       </Show>

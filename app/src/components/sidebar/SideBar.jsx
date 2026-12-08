@@ -8,6 +8,7 @@ import { NotepadModal } from "@/components/modal/NotepadModal.jsx";
 import { SettingsModal } from "@/components/modal/SettingsModal.jsx";
 import { GameCardSideBar } from "@/components/sidebar/GameCardSideBar.jsx";
 import { ChevronArrows, Edit, EyeClosed, Folder, GameController, Notepad, Settings } from "@/libraries/Icons.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { writeUpdateData } from "@/services/libraryService";
 import { libraryData, setLibraryData } from "@/stores/libraryStore.js";
 import { openModal } from "@/stores/modalStore";
@@ -279,7 +280,6 @@ export function SideBar() {
             onClick={() => {
               toggleSideBar();
             }}
-            data-tooltip={translateText("sidebar.close")}
             onKeyDown={(e) => {
               if (e.key === "Tab" && e.shiftKey === false) {
                 setShowContentSkipButton(true);
@@ -287,6 +287,7 @@ export function SideBar() {
             }}
           >
             <ChevronArrows />
+            <Tooltip content={translateText("sidebar.close")} />
           </button>
         </div>
 
@@ -374,8 +375,9 @@ export function SideBar() {
                       </Show>
 
                       <Show when={folder.hide === true}>
-                        <div class="tooltip-delayed-bottom" data-tooltip={translateText("common.hidden")}>
+                        <div class="tooltip-delayed-bottom">
                           <EyeClosed />
+                          <Tooltip content={translateText("common.hidden")} />
                         </div>
                       </Show>
                     </div>
@@ -403,9 +405,9 @@ export function SideBar() {
                             }
                           }
                         }}
-                        data-tooltip={translateText("common.edit")}
                       >
                         <Edit />
+                        <Tooltip content={translateText("common.edit")} />
                       </button>
 
                       <button
@@ -414,11 +416,13 @@ export function SideBar() {
                         onClick={async () => {
                           await toggleCollapse(folderIndex());
                         }}
-                        data-tooltip={
-                          folder.collapse ? translateText("sidebar.expand") : translateText("sidebar.collapse")
-                        }
                       >
                         <ChevronArrow class={folder.collapse ? "-rotate-90" : "rotate-90"} />
+                        <Tooltip
+                          content={
+                            folder.collapse ? translateText("sidebar.expand") : translateText("sidebar.collapse")
+                          }
+                        />
                       </button>
                     </div>
                   </div>

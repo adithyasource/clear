@@ -4,6 +4,7 @@ import { SideBar } from "@/components/sidebar/SideBar.jsx";
 import { GameCards } from "@/components/ui/GameCards.jsx";
 import { Hotkeys } from "@/components/ui/Hotkeys.jsx";
 import { LanguageSelector } from "@/components/ui/LanguageSelector.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { ChevronArrows, EmptyTray, Steam } from "@/libraries/Icons.jsx";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
 import { fuzzysearch } from "@/utils/fuzzysearch.js";
@@ -169,9 +170,9 @@ function App() {
             onClick={() => {
               toggleSideBar();
             }}
-            data-tooltip={translateText("sidebar.open")}
           >
             <ChevronArrows classProp="rotate-180" />
+            <Tooltip content={translateText("sidebar.open")} />
           </button>
         </Show>
         <Show when={libraryData.userSettings.showSideBar && windowWidth() >= 1000}>
@@ -196,11 +197,11 @@ function App() {
                 <button
                   type="button"
                   class="standardButton tooltip-bottom icon-btn w-max!"
-                  data-tooltip={translateText("steam.import_warning")}
                   onClick={handleImportSteamGames}
                 >
                   {translateText("steam.import")}
                   <Steam />
+                  <Tooltip content={translateText("steam.import_warning")} />
                 </button>
 
                 <LanguageSelector onSettingsPage={false} />

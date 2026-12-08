@@ -1,5 +1,6 @@
 import { createEffect, createSignal, Show } from "solid-js";
 import { Close, SaveDisk } from "@/libraries/Icons.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { addFolder } from "@/services/folderService.js";
 import { libraryData } from "@/stores/libraryStore";
 import { closeModal, modalShowCloseConfirm, setConfirmWhileClosing } from "@/stores/modalStore.js";
@@ -56,13 +57,13 @@ export function NewFolderModal() {
               onClick={() => {
                 closeModal();
               }}
-              data-tooltip={translateText("common.close")}
             >
               {modalShowCloseConfirm() ? (
                 <span class="danger-text whitespace-nowrap">{translateText("common.hit_confirm")}</span>
               ) : (
                 <Close />
               )}
+              <Tooltip content={translateText("common.close")} />
             </button>
           </div>
         </div>

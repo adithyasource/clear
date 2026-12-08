@@ -47,6 +47,18 @@ button:active {
   -webkit-backface-visibility: hidden;
 }
 
+.press-image > img {
+  transition: transform 120ms ease;
+}
+
+.press-image:active {
+  transform: none;
+}
+
+.press-image:active > img {
+  transform: scale(0.99);
+}
+
 /* INPUT ------------------------------------ */
 
 .input-field {

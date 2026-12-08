@@ -86,6 +86,10 @@ body {
   font-family: "Segoe UI", Arial, Helvetica, sans-serif;
 }
 
+.mono {
+  font-family: "IBM Plex Mono", "Consolas", monospace;
+}
+
 button:focus,
 input:focus,
 select:focus,

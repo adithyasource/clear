@@ -1,5 +1,6 @@
 import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
 import { Close, SaveDisk, TrashDelete } from "@/libraries/Icons.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { triggerToast } from "@/stores/toastStore.js";
 import { translateText } from "@/utils/translateText";
 import { deleteFolder, updateFolder } from "../../services/folderService";
@@ -125,13 +126,13 @@ export function EditFolderModal() {
                 onClick={() => {
                   closeModal();
                 }}
-                data-tooltip={translateText("common.close")}
               >
                 {modalShowCloseConfirm() ? (
                   <span class="danger-text whitespace-nowrap">{translateText("common.hit_confirm")}</span>
                 ) : (
                   <Close />
                 )}
+                <Tooltip content={translateText("common.close")} />
               </button>
             </div>
           </div>

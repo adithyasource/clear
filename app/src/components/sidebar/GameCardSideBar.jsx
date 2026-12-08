@@ -5,6 +5,7 @@ import { openGame } from "@/services/gameService.js";
 import { openModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { preloadGameModalImages } from "@/utils/preloadGameImages.js";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { translateText } from "@/utils/translateText";
 import { getImagePath } from "../../data/storage/imageStroage";
 import { libraryData } from "../../stores/libraryStore";
@@ -36,7 +37,6 @@ export function GameCardSideBar({ gameId, gameIndex, folderName, folderIndex }) 
     <button
       type="button"
       class={`flex! game-card-sidebar w-full cursor-grab items-center gap-2.5 p-0 ${gameIndex === 0 ? "mt-4" : "mt-5"}`}
-      data-tooltip={game().gameLocation ? translateText("common.play") : translateText("error.no_game_file")}
       data-game-id={gameId}
       draggable={true}
       onPointerEnter={async () => {
@@ -91,6 +91,7 @@ export function GameCardSideBar({ gameId, gameIndex, folderName, folderIndex }) 
       <span class="truncate-text max-w-[85%] text-left text-muted transition active:text-muted-strong">
         {game().name}
       </span>
+      <Tooltip content={game().gameLocation ? translateText("common.play") : translateText("error.no_game_file")} />
     </button>
   );
 }

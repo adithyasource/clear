@@ -3,6 +3,7 @@ import { appDataDir } from "@tauri-apps/api/path";
 import { createSignal, onMount, Show } from "solid-js";
 import { Hotkeys } from "@/components/ui/Hotkeys.jsx";
 import { LanguageSelector } from "@/components/ui/LanguageSelector.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { Close, Steam } from "@/libraries/Icons.jsx";
 import { writeUpdateData } from "@/services/libraryService";
 import { CLEAR_VERSION } from "@/stores/applicationStore.js";
@@ -95,9 +96,9 @@ export function SettingsModal() {
             onClick={() => {
               closeModal();
             }}
-            data-tooltip={translateText("common.close")}
           >
             <Close />
+            <Tooltip content={translateText("common.close")} />
           </button>
         </div>
 
@@ -227,7 +228,6 @@ export function SettingsModal() {
             <button
               type="button"
               class="tooltip-bottom icon-btn"
-              data-tooltip={translateText("steam.import_warning")}
               onClick={handleImportSteamGames}
             >
               <Show when={!libraryData.folders["imported from steam"]} fallback={translateText("steam.import")}>
@@ -237,6 +237,7 @@ export function SettingsModal() {
               </Show>
 
               <Steam />
+              <Tooltip content={translateText("steam.import_warning")} />
             </button>
           </div>
 
@@ -264,31 +265,35 @@ export function SettingsModal() {
           <div class="flex items-center gap-2">
             <button
               class="small-btn tooltip-bottom"
-              data-tooltip={translateText("settings.connection_retest")}
               type="button"
               onClick={checkConnections}
             >
               clear <span class="text-muted">v{CLEAR_VERSION}</span>
+              <Tooltip content={translateText("settings.connection_retest")} />
             </button>
             {connectedToInternet() ? (
               <>
-                <div data-tooltip={translateText("settings.connected_internet")} class="tooltip-bottom">
+                <div class="tooltip-bottom">
                   <Globe />
+                  <Tooltip content={translateText("settings.connected_internet")} />
                 </div>
 
                 {connectedToServer() ? (
-                  <div data-tooltip={translateText("settings.connected_server")} class="tooltip-bottom">
+                  <div class="tooltip-bottom">
                     <Server />
+                    <Tooltip content={translateText("settings.connected_server")} />
                   </div>
                 ) : (
-                  <div data-tooltip={translateText("settings.disconnected_server")} class="tooltip-bottom">
+                  <div class="tooltip-bottom">
                     <Disconnected />
+                    <Tooltip content={translateText("settings.disconnected_server")} />
                   </div>
                 )}
               </>
             ) : (
-              <div data-tooltip={translateText("settings.disconnected_internet")} class="tooltip-bottom">
+              <div class="tooltip-bottom">
                 <Disconnected />
+                <Tooltip content={translateText("settings.disconnected_internet")} />
               </div>
             )}
           </div>

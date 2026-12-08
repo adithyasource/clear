@@ -1,5 +1,6 @@
 import { createEffect, createResource, onCleanup, Show } from "solid-js";
 import { Close, Play, Settings } from "@/libraries/Icons.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { openGame } from "@/services/gameService.js";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -81,12 +82,12 @@ export function GamePopUpModal() {
               <button
                 type="button"
                 class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!"
-                data-tooltip={translateText("error.no_game_file")}
               >
                 <div class="w-max! opacity-50">{translateText("common.play")}</div>
                 <div class="opacity-50">
                   <Play />
                 </div>
+                <Tooltip content={translateText("error.no_game_file")} />
               </button>
             }
           >
@@ -123,9 +124,9 @@ export function GamePopUpModal() {
                 },
               });
             }}
-            data-tooltip={translateText("settings.title")}
           >
             <Settings />
+            <Tooltip content={translateText("settings.title")} />
           </button>
           <button
             type="button"
@@ -133,9 +134,9 @@ export function GamePopUpModal() {
             onClick={() => {
               closeModal(true);
             }}
-            data-tooltip={translateText("common.close")}
           >
             <Close />
+            <Tooltip content={translateText("common.close")} />
           </button>
         </div>
         <Show when={hero()} fallback={<div class="aspect-96/31 h-[350px] bg-media-placeholder max-large:h-[270px]" />}>

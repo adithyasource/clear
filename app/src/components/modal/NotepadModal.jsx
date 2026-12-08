@@ -1,5 +1,6 @@
 import { createSignal, onCleanup } from "solid-js";
 import { Close } from "@/libraries/Icons.jsx";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { updateNotepadData } from "@/services/notepadService";
 import { libraryData } from "@/stores/libraryStore";
 import { closeModal } from "@/stores/modalStore.js";
@@ -49,9 +50,9 @@ export function NotepadModal() {
             onClick={() => {
               closeModal();
             }}
-            data-tooltip={translateText("common.close")}
           >
             <Close />
+            <Tooltip content={translateText("common.close")} />
           </button>
         </div>
         <textarea

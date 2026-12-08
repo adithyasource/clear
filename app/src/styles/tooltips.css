@@ -4,78 +4,89 @@
   position: relative;
 }
 
-[class*="tooltip-"]::after {
+.tip-content {
   position: absolute;
-  content: attr(data-tooltip);
+  z-index: 99999999;
+  gap: 6px;
+  display: none;
+}
+
+.tip-section {
   width: max-content;
   padding: 2px 8px;
-  z-index: 99999999;
-  backdrop-filter: blur(10px);
   opacity: 0;
-  display: none;
+  backdrop-filter: blur(10px);
 
   @apply border-2 border-solid border-tooltip-border bg-tooltip text-foreground;
 }
 
 /* visibility ---------------- */
 
-[class*="tooltip-"]:hover::after,
-body.user-is-tabbing [class*="tooltip-"]:focus::after {
-  display: block;
-  animation: normalFadeIn 0.2s ease forwards;
+[class*="tooltip-"]:hover > .tip-content,
+body.user-is-tabbing [class*="tooltip-"]:focus > .tip-content {
+  display: flex;
 }
 
-[class*="tooltip-delayed-"]:hover::after,
-body.user-is-tabbing [class*="tooltip-delayed-"]:focus::after {
-  display: block;
-  animation: normalFadeIn 0.2s ease 0.4s forwards;
+[class*="tooltip-delayed-"]:hover > .tip-content,
+body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content {
+  display: flex;
+}
+
+[class*="tooltip-"]:hover > .tip-content > .tip-section,
+body.user-is-tabbing [class*="tooltip-"]:focus > .tip-content > .tip-section {
+  animation: normalFadeIn 0.2s ease both;
+}
+
+[class*="tooltip-delayed-"]:hover > .tip-content > .tip-section,
+body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content > .tip-section {
+  animation: normalFadeIn 0.2s ease 0.4s both;
 }
 
 /* positioning --------------- */
 
-.tooltip-top::after,
-.tooltip-delayed-top::after {
+.tooltip-top > .tip-content,
+.tooltip-delayed-top > .tip-content {
   top: -100%;
   left: 50%;
   transform: translate(-50%, -100%);
 }
 
-.tooltip-bottom::after,
-.tooltip-delayed-bottom::after {
+.tooltip-bottom > .tip-content,
+.tooltip-delayed-bottom > .tip-content {
   top: 100%;
   left: 50%;
   transform: translate(-50%, 0%);
-  margin-top: 5px;
+  padding-top: 5px;
 }
 
 /* edge-anchored variants ---- */
 
-.tooltip-bottom-end::after,
-.tooltip-delayed-bottom-end::after {
+.tooltip-bottom-end > .tip-content,
+.tooltip-delayed-bottom-end > .tip-content {
   top: 100%;
   left: auto;
   right: 0;
   transform: none;
-  margin-top: 5px;
+  padding-top: 5px;
 }
 
-.tooltip-center::after,
-.tooltip-delayed-center::after {
+.tooltip-center > .tip-content,
+.tooltip-delayed-center > .tip-content {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
 }
 
-.tooltip-left::after,
-.tooltip-delayed-left::after {
+.tooltip-left > .tip-content,
+.tooltip-delayed-left > .tip-content {
   top: 50%;
   right: 300%;
   transform: translate(50%, -50%);
   margin-right: 5px;
 }
 
-.tooltip-right::after,
-.tooltip-delayed-right::after {
+.tooltip-right > .tip-content,
+.tooltip-delayed-right > .tip-content {
   top: 5%;
   right: 5%;
   transform: translate(0%, -17%);

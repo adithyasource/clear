@@ -6,6 +6,7 @@ import { libraryData } from "@/stores/libraryStore";
 import { openModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { preloadGameModalImages } from "@/utils/preloadGameImages.js";
+import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { translateText } from "@/utils/translateText";
 import { getImagePath } from "../../data/storage/imageStroage";
 import { setSelectedGame } from "../../stores/selectedGameStore";
@@ -47,7 +48,6 @@ export function GameCards(props) {
                 console.log("holding meta");
               }
             }}
-            data-tooltip={game().gameLocation ? translateText("common.play") : translateText("game.no_file")}
             onDragStart={(e) => {
               e.preventDefault();
             }}
@@ -143,6 +143,7 @@ export function GameCards(props) {
                 <span class="text-left text-foreground">{game().name}</span>
               </div>
             </Show>
+            <Tooltip content={game().gameLocation ? translateText("common.play") : translateText("game.no_file")} />
           </button>
         );
       }}
