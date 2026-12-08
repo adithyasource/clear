@@ -1,6 +1,8 @@
 import { createEffect, createResource, onCleanup, Show } from "solid-js";
 import { Close, Play, Settings } from "@/libraries/Icons.jsx";
+import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
+import { missingGames } from "@/stores/gameFileStore";
 import { openGame } from "@/services/gameService.js";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -77,7 +79,7 @@ export function GamePopUpModal() {
       <div class="relative">
         <div class="absolute right-[30px] bottom-[30px] flex gap-[15px]">
           <Show
-            when={game()?.gameLocation}
+            when={game()?.gameLocation && !missingGames()[selectedGame()]}
             fallback={
               <button
                 type="button"
@@ -87,7 +89,7 @@ export function GamePopUpModal() {
                 <div class="opacity-50">
                   <Play />
                 </div>
-                <Tooltip content={translateText("error.no_game_file")} />
+                <Tooltip content={gameFileTooltip(selectedGame())} />
               </button>
             }
           >
