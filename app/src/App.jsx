@@ -25,7 +25,7 @@ import { libraryData } from "./stores/libraryStore.js";
 import { closeModal, openModal } from "./stores/modalStore.js";
 import { search } from "./stores/searchStore.js";
 
-// import { checkForUpdatesAndNotify } from "@/services/updaterService.js";
+import { checkForUpdatesAndNotify } from "@/services/updaterService.js";
 
 function App() {
   async function handleImportSteamGames() {
@@ -147,18 +147,19 @@ function App() {
 
     addEventListeners();
 
+    // fire and forget: an update check must never block or break startup, and the
+    // updater only exists in bundled builds (no latest.json in dev)
+    if (import.meta.env.PROD) {
+      checkForUpdatesAndNotify().catch((err) => {
+        logError("app.updateCheck", err);
+      });
+    }
+
     try {
       await Promise.all([checkIfConnectedToInternet(), checkIfConnectedToServer()]);
     } catch (e) {
       triggerToast(e.message);
-      return;
     }
-
-    // try {
-    //   await checkForUpdatesAndNotify();
-    // } catch (err) {
-    // triggerToast(err.message);
-    // }
   });
 
   return (
