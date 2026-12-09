@@ -320,7 +320,7 @@ export function SettingsModal() {
             {translateText("settings.website")}
           </button>
           <div>
-            {translateText("made_by")}{" "}
+            {translateText("about.made_by")}{" "}
             <button
               type="button"
               onClick={() => {

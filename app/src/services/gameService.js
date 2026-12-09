@@ -234,7 +234,7 @@ export async function fetchGameAssets({ gameId, setters }) {
 
 export async function openGame(gameLocation) {
   if (!gameLocation) {
-    throw new Error(translateText("no game file provided!"));
+    throw new Error(translateText("error.no_game_file"));
   }
 
   try {
@@ -248,7 +248,7 @@ export async function openGame(gameLocation) {
     } else {
       return {
         ok: true,
-        message: translateText("game launched! enjoy your session!"),
+        message: translateText("toast.game_launched"),
       };
     }
   } catch (err) {

@@ -1,5 +1,5 @@
 import { exists } from "@tauri-apps/plugin-fs";
-import { missingGames, setMissingGames } from "@/stores/gameFileStore";
+import { setMissingGames } from "@/stores/gameFileStore";
 import { libraryData } from "@/stores/libraryStore";
 import { logError } from "@/utils/errorHandling";
 

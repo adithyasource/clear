@@ -568,7 +568,9 @@ export function NewGameModal() {
                 }}
               >
                 <Switch>
-                  <Match when={libraryData.userSettings.language === "fr" && windowWidth() >= 1500}>{t("find")}</Match>
+                  <Match when={libraryData.userSettings.language === "fr" && windowWidth() >= 1500}>
+                    {translateText("assets.find")}
+                  </Match>
 
                   <Match when={libraryData.userSettings.language === "fr" && windowWidth() <= 1500}>
                     <p class="w-[100px] text-clip text-[10px]">{translateText("assets.find")}</p>

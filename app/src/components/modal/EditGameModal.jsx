@@ -633,7 +633,7 @@ export function EditGameModal() {
                 <Show when={!fetchingAssetsLoading()} fallback={LoadingTextAndIcon()}>
                   <Switch>
                     <Match when={libraryData.userSettings.language === "fr" && windowWidth() >= 1500}>
-                      {translateText("auto_find")}
+                      {translateText("assets.auto_find")}
                     </Match>
 
                     <Match when={libraryData.userSettings.language === "fr" && windowWidth() <= 1500}>
