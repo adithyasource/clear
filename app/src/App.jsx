@@ -185,7 +185,11 @@ function App() {
           </div>
         </Show>
         <Show when={libraryReady() && libraryData.folders.length === 0}>
-          <div class="absolute flex h-screen flex-col items-center justify-center overflow-y-scroll py-5 pr-7.5">
+          <div
+            class={`absolute inset-0 flex flex-col items-center justify-center overflow-y-scroll py-5 pr-7 ${
+              libraryData.userSettings.showSideBar && windowWidth() >= 1000 ? "pl-[calc(11.5rem+10%)]" : "pl-5"
+            }`}
+          >
             <div class="z-50!">
               <p class="subtle-text">
                 {translateText("welcome.thank_you")}
