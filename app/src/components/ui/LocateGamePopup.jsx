@@ -33,7 +33,7 @@ function SteamFrame(props) {
 
   return (
     <div class="flex w-max flex-col gap-2 p-2">
-      <p class="text-2xl opacity-80">{translateText("game.steam_locate_title")}</p>
+      <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
 
       <div class="flex gap-2">
         <input

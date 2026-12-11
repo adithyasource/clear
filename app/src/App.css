@@ -20,6 +20,10 @@
     @apply text-3xl! text-foreground opacity-50;
   }
 
+  .h2-title {
+    @apply text-xl! text-foreground opacity-50;
+  }
+
   .language-item {
     @apply w-max cursor-pointer p-0 text-left text-muted duration-150 hover:text-muted-strong motion-reduce:duration-0;
   }
