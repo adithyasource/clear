@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { produce } from "solid-js/store";
-import { gameAssetResults, steamGameSearchResults } from "../data/api/sgdbAssets";
+import { gameAssetResults, steamGameLogo, steamGameSearchResults } from "../data/api/sgdbAssets";
 import { downloadImageIntoBin } from "../data/storage/imageStroage";
 import { setLibraryData } from "../stores/libraryStore";
 import { advanceProgress, startProgress } from "../stores/progressStore";
@@ -15,6 +15,35 @@ async function safeDownload(type, arr) {
     return await downloadImageIntoBin({ type, origin: arr[0].url });
   } catch {
     return undefined; // fail silently for assets
+  }
+}
+
+// every steam game installed on this machine, handed over one at a time as
+// { steamId, name, logo } so a big library can fill the list while it loads
+export async function getInstalledSteamGames(onGame) {
+  let steamGameIds;
+
+  try {
+    steamGameIds = await invoke("read_steam_vdf");
+  } catch (err) {
+    await logError("steamService.getInstalledSteamGames", err);
+    return;
+  }
+
+  // ignoring steam common redist from installing
+  steamGameIds = steamGameIds.filter((x) => x !== 228980);
+
+  // small batches so a big library doesn't flood the api
+  for (let i = 0; i < steamGameIds.length; i += 5) {
+    await Promise.all(
+      steamGameIds.slice(i, i + 5).map(async (steamId) => {
+        try {
+          onGame(await steamGameLogo(steamId));
+        } catch (err) {
+          await logError(`steamService.getInstalledSteamGames.${steamId}`, err);
+        }
+      }),
+    );
   }
 }
 

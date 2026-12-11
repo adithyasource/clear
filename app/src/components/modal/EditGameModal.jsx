@@ -6,7 +6,7 @@ import { LocateGamePopup } from "@/components/ui/LocateGamePopup.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { gameSearchResults } from "@/data/api/sgdbAssets.js";
 import { getImagePath } from "@/data/storage/imageStroage";
-import { ChevronArrow, Close, SaveDisk, TrashDelete } from "@/libraries/Icons.jsx";
+import { ChevronArrow, Close, SaveDisk, Steam, TrashDelete } from "@/libraries/Icons.jsx";
 import { deleteGame, updateGame } from "@/services/gameService";
 import {
   changeImageRemoteLocationIndex,
@@ -42,6 +42,7 @@ export function EditGameModal() {
 
   const [gameLocation, setGameLocation] = createSignal();
   const [showLocatePopup, setShowLocatePopup] = createSignal(false);
+  const [pickedSteamGame, setPickedSteamGame] = createSignal();
 
   const [gameName, setGameName] = createSignal();
   const [favourite, setFavourite] = createSignal();
@@ -715,7 +716,15 @@ export function EditGameModal() {
                 }}
                 class="btn tooltip-bottom w-max"
               >
-                {!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
+                <Show
+                  when={gameLocation()?.startsWith("steam://")}
+                  fallback={!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
+                >
+                  <span class="flex w-max items-center gap-2">
+                    <Steam />
+                    <span class="max-w-32 truncate">{pickedSteamGame()?.name ?? gameName()}</span>
+                  </span>
+                </Show>
                 <Tooltip content={translateText("game.location_edit_tooltip")} />
               </button>
 
@@ -726,7 +735,15 @@ export function EditGameModal() {
                   }}
                   onPickFile={() => {
                     setShowLocatePopup(false);
+                    setPickedSteamGame(undefined);
                     selectGameLocation(setGameLocation);
+                  }}
+                  onPickSteamGame={(game) => {
+                    setShowLocatePopup(false);
+                    setGameLocation(`steam://rungameid/${game.steamId}`);
+
+                    // the picked name is only used for the locate button, the name field stays untouched
+                    setPickedSteamGame(game);
                   }}
                 />
               </Show>

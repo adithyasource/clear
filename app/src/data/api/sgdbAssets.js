@@ -64,3 +64,19 @@ export async function steamGameSearchResults(steamId) {
     throw new Error(`could not find that game: ${getErrorMessage(err)}`, { cause: err });
   }
 }
+
+// name + most popular logo of one steam game, used when locating a steam game
+export async function steamGameLogo(steamId) {
+  try {
+    const response = await fetch(`${import.meta.env.VITE_CLEAR_API_URL}/games/steam/${steamId}/logo`);
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error("steam game not found");
+    }
+
+    return result.data;
+  } catch (err) {
+    throw new Error(`could not find that steam game: ${getErrorMessage(err)}`, { cause: err });
+  }
+}

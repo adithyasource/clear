@@ -35,6 +35,32 @@ app.get("/games/steam/:id", async (c) => {
   return c.json(await apiFetch(`/games/steam/${encodeURIComponent(c.req.param("id"))}`, c.env.AUTH_TOKEN));
 });
 
+// the name and the most popular logo of one steam game, used by the locate game popup
+app.get("/games/steam/:id/logo", async (c) => {
+  const token = c.env.AUTH_TOKEN;
+  const steamId = c.req.param("id");
+
+  const game = await apiFetch<{ data?: { id: number; name: string } }>(
+    `/games/steam/${encodeURIComponent(steamId)}`,
+    token,
+  );
+
+  if (!game?.data?.id) {
+    return c.json({ success: false, data: null });
+  }
+
+  const logos = await getAssets(String(game.data.id), "logos", token);
+
+  return c.json({
+    success: true,
+    data: {
+      steamId: Number(steamId),
+      name: game.data.name,
+      logo: logos[0]?.url ?? null,
+    },
+  });
+});
+
 app.get("/games/assets/:id", async (c) => {
   const token = c.env.AUTH_TOKEN;
 

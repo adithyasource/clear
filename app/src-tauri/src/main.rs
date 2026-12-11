@@ -26,17 +26,29 @@ fn get_platform() -> &'static str {
 fn read_steam_vdf() -> Result<Vec<u32>, String> {
     let mut ids = Vec::new();
 
+    // the steam installation comes from the registry (InstallPath),
+    // the game libraries come from its steamapps/libraryfolders.vdf
     let steam_dir = steamlocate::locate().map_err(|e| e.to_string())?;
 
     let libraries = steam_dir.libraries().map_err(|e| e.to_string())?;
 
     for library in libraries {
-        let library = library.map_err(|e| e.to_string())?;
+        // libraryfolders.vdf keeps entries for drives that are gone, unplugged or
+        // moved, and steam itself just ignores those. reading their steamapps
+        // folder fails with an io error, so skip the library instead of the whole read
+        let Ok(library) = library else {
+            continue;
+        };
 
+        // a single broken appmanifest shouldn't drop the rest of the library
         for app in library.apps() {
-            let app = app.map_err(|e| e.to_string())?;
+            let Ok(app) = app else {
+                continue;
+            };
 
-            ids.push(app.app_id);
+            if !ids.contains(&app.app_id) {
+                ids.push(app.app_id);
+            }
         }
     }
 
