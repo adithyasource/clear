@@ -7,53 +7,53 @@ export function Hotkeys(props) {
 
   return (
     <>
-      <div class={`mt-8.75 grid gap-y-4 ${props.onSettingsPage ? "grid-cols-3" : "grid-cols-2"}`}>
+      <div class={`grid gap-y-4 ${props.onSettingsPage ? "grid-cols-3" : "grid-cols-2"}`}>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + n</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + n</div>
 
           {translateText("sidebar.new_game")}
         </div>
 
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + ,</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + ,</div>
 
           {translateText("sidebar.open_settings")}
         </div>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + f</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + f</div>
 
           {translateText("search.search_bar")}
         </div>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + m</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + m</div>
 
           {translateText("sidebar.new_folder")}
         </div>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + l</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + l</div>
 
           {translateText("sidebar.open_notepad")}
         </div>
         <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + s</div>
+          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + s</div>
 
           {translateText("sidebar.hide")}
         </div>
 
         <Show when={props.onSettingsPage}>
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + w</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + w</div>
 
             {translateText("sidebar.close_app")}
           </div>
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} - / =</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} - / =</div>
 
             {translateText("sidebar.change_zoom")}
           </div>
 
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + click</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + click</div>
 
             {translateText("search.quick_open")}
           </div>
@@ -63,17 +63,17 @@ export function Hotkeys(props) {
       <Show when={!props.onSettingsPage}>
         <div class="mt-8.75 grid gap-y-4">
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + f</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + f</div>
 
             {translateText("search.search_bar")}
           </div>
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + \\</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + \\</div>
 
             {translateText("sidebar.hide")}
           </div>
           <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1 text-muted">{modifierKeyPrefix} + click</div>
+            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + click</div>
 
             {translateText("search.quick_open")}
           </div>

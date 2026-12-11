@@ -67,6 +67,7 @@
   "settings.font_serif": "serif",
   "settings.language": "language",
   "settings.library_description": "these are all the files that the app stores on your pc",
+  "settings.library_location_title": "what clear stores on your pc",
   "settings.open_library_location": "open library location",
   "settings.quit_after_launch": "quit after opening game",
   "settings.rounded_borders": "rounded borders",

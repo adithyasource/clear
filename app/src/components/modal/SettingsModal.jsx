@@ -107,7 +107,6 @@ export function SettingsModal() {
             <Tooltip content={translateText("common.close")} />
           </button>
         </div>
-
         <div class="mt-[25px] grid grid-cols-3 gap-y-4">
           <button
             type="button"
@@ -228,46 +227,67 @@ export function SettingsModal() {
             <LanguageSelector onSettingsPage={true} />
           </div>
         </div>
-
-        <div class="mt-[35px] flex flex-row items-start gap-4">
+        <div class="mt-[35px]">
           <div>
-            <button
-              type="button"
-              class="tooltip-bottom icon-btn"
-              onClick={handleImportSteamGames}
-              onMouseLeave={resetImportConfirm}
-            >
-              {translateText("steam")}
+            <p class="pb-1 text-muted">import games from </p>
+            <div class="flex gap-4">
+              <button
+                type="button"
+                class="tooltip-bottom icon-btn"
+                onClick={handleImportSteamGames}
+                onMouseLeave={resetImportConfirm}
+              >
+                {translateText("steam")}
 
-              <Steam />
-              {/* stays mounted so it can fade back out when the confirm window ends */}
-              <Tooltip
-                class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
-                content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
-              />
-            </button>
-          </div>
+                <Steam />
+                {/* stays mounted so it can fade back out when the confirm window ends */}
+                <Tooltip
+                  class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
+                  content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
+                />
+              </button>
 
-          <div class="flex items-start gap-3">
-            <button
-              type="button"
-              class="btn w-max"
-              onClick={async () => {
-                const appDataDirPath = await appDataDir();
+              <button
+                type="button"
+                class="tooltip-bottom icon-btn"
+                onClick={handleImportSteamGames}
+                onMouseLeave={resetImportConfirm}
+              >
+                {translateText("epic")}
 
-                invoke("open_location", {
-                  location: appDataDirPath,
-                });
-              }}
-            >
-              {translateText("settings.open_library_location")}
-            </button>
-            <span class="w-[50%] text-muted">{translateText("settings.library_description")}</span>
+                <Steam />
+                {/* stays mounted so it can fade back out when the confirm window ends */}
+                <Tooltip
+                  class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
+                  content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
+                />
+              </button>
+            </div>
           </div>
         </div>
+        <div class="mt-[20px]">
+          <p class="pb-1 text-muted">{translateText("settings.library_location_title")}</p>
+          <button
+            type="button"
+            class="btn w-max"
+            onClick={async () => {
+              const appDataDirPath = await appDataDir();
 
-        <Hotkeys onSettingsPage={true} />
+              invoke("open_location", {
+                location: appDataDirPath,
+              });
+            }}
+          >
+            {translateText("settings.open_library_location")}
+          </button>
+        </div>
 
+        <div class="mt-[25px]">
+          <p class="pb-1 text-muted">hotkeys</p>
+          <div class="opacity-50">
+            <Hotkeys onSettingsPage={true} />
+          </div>
+        </div>
         <div class="mt-[35px] flex justify-between">
           <div class="flex items-center gap-2">
             <button class="small-btn tooltip-bottom" type="button" onClick={checkConnections}>
