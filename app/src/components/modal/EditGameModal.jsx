@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { LoadingTextAndIcon } from "@/components/modal/Loading";
 import { LoadingModal } from "@/components/modal/Loading.jsx";
+import { LocateGamePopup } from "@/components/ui/LocateGamePopup.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { gameSearchResults } from "@/data/api/sgdbAssets.js";
 import { getImagePath } from "@/data/storage/imageStroage";
@@ -40,6 +41,7 @@ export function EditGameModal() {
   const iconTooltipLoading = delayedLoading(showIconImageLoading);
 
   const [gameLocation, setGameLocation] = createSignal();
+  const [showLocatePopup, setShowLocatePopup] = createSignal(false);
 
   const [gameName, setGameName] = createSignal();
   const [favourite, setFavourite] = createSignal();
@@ -690,31 +692,45 @@ export function EditGameModal() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                selectGameLocation(setGameLocation);
-              }}
-              onAuxClick={(e) => {
-                e.preventDefault();
-                if (e.button === 2) {
-                  setGameLocation(undefined);
-                } else if (e.button === 1) {
-                  if (!gameLocation()) return;
-                  try {
-                    invoke("open_location", {
-                      location: getExecutableParentFolder(gameLocation()),
-                    });
-                  } catch (e) {
-                    triggerToast(e.message);
+            <div class="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLocatePopup((x) => !x);
+                }}
+                onAuxClick={(e) => {
+                  e.preventDefault();
+                  if (e.button === 2) {
+                    setGameLocation(undefined);
+                  } else if (e.button === 1) {
+                    if (!gameLocation()) return;
+                    try {
+                      invoke("open_location", {
+                        location: getExecutableParentFolder(gameLocation()),
+                      });
+                    } catch (e) {
+                      triggerToast(e.message);
+                    }
                   }
-                }
-              }}
-              class="btn tooltip-bottom w-max"
-            >
-              {!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
-              <Tooltip content={translateText("game.location_edit_tooltip")} />
-            </button>
+                }}
+                class="btn tooltip-bottom w-max"
+              >
+                {!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
+                <Tooltip content={translateText("game.location_edit_tooltip")} />
+              </button>
+
+              <Show when={showLocatePopup()}>
+                <LocateGamePopup
+                  onClose={() => {
+                    setShowLocatePopup(false);
+                  }}
+                  onPickFile={() => {
+                    setShowLocatePopup(false);
+                    selectGameLocation(setGameLocation);
+                  }}
+                />
+              </Show>
+            </div>
           </div>
         </div>
       </div>

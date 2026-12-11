@@ -93,7 +93,8 @@ body {
 button:focus,
 input:focus,
 select:focus,
-dialog:focus {
+dialog:focus,
+[tabindex="-1"]:focus {
   outline: none;
 }
 
@@ -152,7 +153,7 @@ body.user-is-tabbing input:focus-visible,
 body.user-is-tabbing select:focus-visible,
 body.user-is-tabbing textarea:focus-visible,
 body.user-is-tabbing dialog:focus-visible,
-body.user-is-tabbing [tabindex]:focus-visible {
+body.user-is-tabbing [tabindex]:not([tabindex="-1"]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
 }
