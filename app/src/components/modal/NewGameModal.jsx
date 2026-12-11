@@ -13,6 +13,7 @@ import {
   selectGameLocation,
   selectImageFileLocation,
 } from "@/services/gameService.js";
+import { openContextMenu } from "@/stores/contextMenuStore";
 import { libraryData } from "@/stores/libraryStore";
 import { closeModal, modalShowCloseConfirm, setConfirmWhileClosing } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -39,8 +40,36 @@ export function NewGameModal() {
   const [showLocatePopup, setShowLocatePopup] = createSignal(false);
   const [pickedSteamGame, setPickedSteamGame] = createSignal();
 
-  const [showRightClickTip, _setShowRightClickTip] = createSignal(false);
   const [hoveredAsset, setHoveredAsset] = createSignal(null);
+  const [hoveringLocate, setHoveringLocate] = createSignal(false);
+
+  // opens the folder holding the executable, steam games get launched instead
+  function openGameLocation() {
+    if (!gameLocation()) return;
+
+    try {
+      invoke("open_location", {
+        location: gameLocation().startsWith("steam://") ? gameLocation() : getExecutableParentFolder(gameLocation()),
+      });
+    } catch (e) {
+      triggerToast(e.message);
+    }
+  }
+
+  function handleLocateContextMenu(e) {
+    if (!gameLocation()) return;
+
+    openContextMenu(e, [
+      {
+        title: translateText("game.clear_location"),
+        onClick: () => setGameLocation(undefined),
+      },
+      {
+        title: translateText("game.open_location"),
+        onClick: openGameLocation,
+      },
+    ]);
+  }
 
   const [gameName, setGameName] = createSignal("");
   const [favourite, setFavourite] = createSignal(false);
@@ -272,9 +301,6 @@ export function NewGameModal() {
             selectImageFileLocation(setGridImage);
           }}
           onScroll={() => {}}
-          onMouseOver={(_e) => {
-            showRightClickTip(true);
-          }}
           onMouseEnter={(e) => {
             focusHoveredAsset(e.currentTarget);
             setHoveredAsset("grid");
@@ -590,20 +616,16 @@ export function NewGameModal() {
                 onClick={() => {
                   setShowLocatePopup((x) => !x);
                 }}
+                onContextMenu={handleLocateContextMenu}
+                onMouseEnter={() => {
+                  setHoveringLocate(true);
+                }}
+                onMouseLeave={() => {
+                  setHoveringLocate(false);
+                }}
                 onAuxClick={(e) => {
                   e.preventDefault();
-                  if (e.button === 2) {
-                    setGameLocation(undefined);
-                  } else if (e.button === 1) {
-                    if (!gameLocation()) return;
-                    try {
-                      invoke("open_location", {
-                        location: getExecutableParentFolder(gameLocation()),
-                      });
-                    } catch (e) {
-                      triggerToast(e.message);
-                    }
-                  }
+                  if (e.button === 1) openGameLocation();
                 }}
                 class="btn mt-0! w-max"
               >
@@ -648,9 +670,11 @@ export function NewGameModal() {
         <Show when={searchResults()}>
           <span class="opacity-80">{translateText("game.select_official_name")}</span>
         </Show>
-        <Show when={showRightClickTip()}>
-          <span class="ml-auto opacity-50">{translateText("game.empty_asset")}</span>
-        </Show>
+        <span
+          class={`ml-auto transition-opacity duration-150 motion-reduce:duration-0 ${hoveredAsset() || hoveringLocate() ? "opacity-30" : "opacity-0"}`}
+        >
+          {translateText("game.right_click_options")}
+        </span>
       </div>
 
       <Show when={searchResults()}>

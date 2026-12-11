@@ -66,6 +66,35 @@ export function EditGameModal() {
 
   const [showDeleteConfirm, setShowDeleteConfirm] = createSignal(false);
   const [hoveredAsset, setHoveredAsset] = createSignal(null);
+  const [hoveringLocate, setHoveringLocate] = createSignal(false);
+
+  // opens the folder holding the executable, steam games get launched instead
+  function openGameLocation() {
+    if (!gameLocation()) return;
+
+    try {
+      invoke("open_location", {
+        location: gameLocation().startsWith("steam://") ? gameLocation() : getExecutableParentFolder(gameLocation()),
+      });
+    } catch (e) {
+      triggerToast(e.message);
+    }
+  }
+
+  function handleLocateContextMenu(e) {
+    if (!gameLocation()) return;
+
+    openContextMenu(e, [
+      {
+        title: translateText("game.clear_location"),
+        onClick: () => setGameLocation(undefined),
+      },
+      {
+        title: translateText("game.open_location"),
+        onClick: openGameLocation,
+      },
+    ]);
+  }
 
   async function deleteGameHandler() {
     // setting folder index before since close modal will
@@ -699,22 +728,18 @@ export function EditGameModal() {
                 onClick={() => {
                   setShowLocatePopup((x) => !x);
                 }}
+                onContextMenu={handleLocateContextMenu}
+                onMouseEnter={() => {
+                  setHoveringLocate(true);
+                }}
+                onMouseLeave={() => {
+                  setHoveringLocate(false);
+                }}
                 onAuxClick={(e) => {
                   e.preventDefault();
-                  if (e.button === 2) {
-                    setGameLocation(undefined);
-                  } else if (e.button === 1) {
-                    if (!gameLocation()) return;
-                    try {
-                      invoke("open_location", {
-                        location: getExecutableParentFolder(gameLocation()),
-                      });
-                    } catch (e) {
-                      triggerToast(e.message);
-                    }
-                  }
+                  if (e.button === 1) openGameLocation();
                 }}
-                class="btn tooltip-bottom w-max"
+                class="btn w-max"
               >
                 <Show
                   when={gameLocation()?.startsWith("steam://")}
@@ -725,7 +750,6 @@ export function EditGameModal() {
                     <span class="max-w-32 truncate">{pickedSteamGame()?.name ?? gameName()}</span>
                   </span>
                 </Show>
-                <Tooltip content={translateText("game.location_edit_tooltip")} />
               </button>
 
               <Show when={showLocatePopup()}>
@@ -756,7 +780,9 @@ export function EditGameModal() {
         <Show when={searchResults()}>
           <span class="opacity-80">{translateText("game.select_official_name")}</span>
         </Show>
-        <span class="ml-auto opacity-50">{translateText("game.undo_empty_asset")}</span>
+        <span class={`ml-auto transition-opacity duration-150 motion-reduce:duration-0 ${hoveredAsset() || hoveringLocate() ? "opacity-50" : "opacity-0"}`}>
+          {translateText("game.right_click_options")}
+        </span>
       </div>
 
       <Show when={searchResults()}>
