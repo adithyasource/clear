@@ -492,7 +492,12 @@ export function EditGameModal() {
                 class="absolute inset-0 -z-10 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
               />
               <Tooltip
-                content={assetTooltip(heroImage(), heroTooltipLoading(), translateText("assets.hero"), changeHoveredAsset)}
+                content={assetTooltip(
+                  heroImage(),
+                  heroTooltipLoading(),
+                  translateText("assets.hero"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
 
@@ -546,7 +551,12 @@ export function EditGameModal() {
                 }}
               />
               <Tooltip
-                content={assetTooltip(logoImage(), logoTooltipLoading(), translateText("assets.logo"), changeHoveredAsset)}
+                content={assetTooltip(
+                  logoImage(),
+                  logoTooltipLoading(),
+                  translateText("assets.logo"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
           </div>
@@ -600,7 +610,12 @@ export function EditGameModal() {
                 }}
               />
               <Tooltip
-                content={assetTooltip(iconImage(), iconTooltipLoading(), translateText("assets.icon"), changeHoveredAsset)}
+                content={assetTooltip(
+                  iconImage(),
+                  iconTooltipLoading(),
+                  translateText("assets.icon"),
+                  changeHoveredAsset,
+                )}
               />
             </button>
 

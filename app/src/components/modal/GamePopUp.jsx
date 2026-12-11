@@ -1,9 +1,9 @@
 import { createEffect, createResource, onCleanup, Show } from "solid-js";
-import { Close, Play, Settings } from "@/libraries/Icons.jsx";
 import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { missingGames } from "@/stores/gameFileStore";
+import { Close, Play, Settings } from "@/libraries/Icons.jsx";
 import { openGame } from "@/services/gameService.js";
+import { missingGames } from "@/stores/gameFileStore";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import {
@@ -81,10 +81,7 @@ export function GamePopUpModal() {
           <Show
             when={game()?.gameLocation && !missingGames()[selectedGame()]}
             fallback={
-              <button
-                type="button"
-                class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!"
-              >
+              <button type="button" class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!">
                 <div class="w-max! opacity-50">{translateText("common.play")}</div>
                 <div class="opacity-50">
                   <Play />

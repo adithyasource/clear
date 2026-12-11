@@ -1,7 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { createResource, For, Show } from "solid-js";
 import { GamePopUpModal } from "@/components/modal/GamePopUp.jsx";
-import { MissingFileDot, gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
+import { gameFileTooltip, MissingFileDot } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { openGame } from "@/services/gameService.js";
 import { libraryData } from "@/stores/libraryStore";

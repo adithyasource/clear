@@ -1,6 +1,6 @@
 import { createSignal, onCleanup } from "solid-js";
-import { Close } from "@/libraries/Icons.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
+import { Close } from "@/libraries/Icons.jsx";
 import { updateNotepadData } from "@/services/notepadService";
 import { libraryData } from "@/stores/libraryStore";
 import { closeModal } from "@/stores/modalStore.js";

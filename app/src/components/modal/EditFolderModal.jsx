@@ -1,6 +1,6 @@
 import { createEffect, createSignal, Match, Show, Switch } from "solid-js";
-import { Close, SaveDisk, TrashDelete } from "@/libraries/Icons.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
+import { Close, SaveDisk, TrashDelete } from "@/libraries/Icons.jsx";
 import { triggerToast } from "@/stores/toastStore.js";
 import { translateText } from "@/utils/translateText";
 import { deleteFolder, updateFolder } from "../../services/folderService";

@@ -225,11 +225,7 @@ export function SettingsModal() {
 
         <div class="mt-[35px] flex flex-row items-start gap-4">
           <div>
-            <button
-              type="button"
-              class="tooltip-bottom icon-btn"
-              onClick={handleImportSteamGames}
-            >
+            <button type="button" class="tooltip-bottom icon-btn" onClick={handleImportSteamGames}>
               <Show when={!libraryData.folders["imported from steam"]} fallback={translateText("steam.import")}>
                 <Show when={showImportAndOverwriteConfirm()} fallback={translateText("steam.import")}>
                   <span class="danger-text">{translateText("steam.import_overwrite_warning")}</span>
@@ -263,11 +259,7 @@ export function SettingsModal() {
 
         <div class="mt-[35px] flex justify-between">
           <div class="flex items-center gap-2">
-            <button
-              class="small-btn tooltip-bottom"
-              type="button"
-              onClick={checkConnections}
-            >
+            <button class="small-btn tooltip-bottom" type="button" onClick={checkConnections}>
               clear <span class="text-muted">v{CLEAR_VERSION}</span>
               <Tooltip content={translateText("settings.connection_retest")} />
             </button>

@@ -1,22 +1,22 @@
 import { createEffect, createMemo, For, onMount, Show } from "solid-js";
 import { ModalFrame } from "@/components/modal/ModalFrame";
 import { SideBar } from "@/components/sidebar/SideBar.jsx";
+import { Toast } from "@/components/Toast.jsx";
+import { ContextMenu } from "@/components/ui/ContextMenu.jsx";
 import { GameCards } from "@/components/ui/GameCards.jsx";
 import { Hotkeys } from "@/components/ui/Hotkeys.jsx";
 import { LanguageSelector } from "@/components/ui/LanguageSelector.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { ChevronArrows, EmptyTray, Steam } from "@/libraries/Icons.jsx";
+import { checkGameFiles } from "@/services/gameFileService.js";
+import { getData } from "@/services/libraryService.js";
+import { importSteamGames } from "@/services/steamService.js";
+import { checkForUpdatesAndNotify } from "@/services/updaterService.js";
+import { triggerToast } from "@/stores/toastStore.js";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
 import { fuzzysearch } from "@/utils/fuzzysearch.js";
-import { translateText } from "@/utils/translateText";
-import "./App.css";
-import { Toast } from "@/components/Toast.jsx";
-import { ContextMenu } from "@/components/ui/ContextMenu.jsx";
-import { getData } from "@/services/libraryService.js";
-import { checkGameFiles } from "@/services/gameFileService.js";
-import { importSteamGames } from "@/services/steamService.js";
-import { triggerToast } from "@/stores/toastStore.js";
 import { checkIfConnectedToInternet, checkIfConnectedToServer } from "@/utils/internet.js";
+import { translateText } from "@/utils/translateText";
 import { LoadingModal } from "./components/modal/Loading.jsx";
 import { addEventListeners } from "./services/keyboardService.js";
 import { toggleSideBar } from "./services/userSettingsService.js";
@@ -24,8 +24,7 @@ import { initApplicationStore, libraryReady, setLibraryReady, windowWidth } from
 import { libraryData } from "./stores/libraryStore.js";
 import { closeModal, openModal } from "./stores/modalStore.js";
 import { search } from "./stores/searchStore.js";
-
-import { checkForUpdatesAndNotify } from "@/services/updaterService.js";
+import "./App.css";
 
 function App() {
   async function handleImportSteamGames() {
@@ -263,7 +262,7 @@ function App() {
               </div>
               <div class="items-center">
                 <Show when={searchResults()?.length === 0}>
-                  <div class="flex h-[calc(100vh-100px)] w-full items-center justify-center gap-3 align-middle">
+                  <div class="flex h-[calc(100vh-100px)] w-full justify-center gap-3 align-middle">
                     <EmptyTray />
                     {translateText("search.no_games_found")}
                   </div>
