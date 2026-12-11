@@ -8,13 +8,51 @@ use std::env;
 use std::process::Command;
 use std::vec::Vec;
 
+// hands a uri to the shell so the registered protocol handler gets it, spawn:
+// through explorer.exe parses the argument as a path instead and ends up in documents
+#[cfg(target_os = "windows")]
+fn open_uri(location: &str) -> bool {
+    use std::ffi::OsStr;
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    let to_wide = |value: &str| OsStr::new(value).encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+
+    let operation = to_wide("open");
+    let file = to_wide(location);
+
+    // ShellExecuteW returns a value larger than 32 when it succeeded
+    let result = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            operation.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+
+    result as isize > 32
+}
+
 #[tauri::command]
 fn open_location(location: &str) {
-    let _ = if cfg!(target_os = "windows") {
-        Command::new("explorer").arg(location).spawn()
-    } else {
-        Command::new("open").arg(location).spawn()
-    };
+    #[cfg(target_os = "windows")]
+    {
+        // launcher uris (steam / epic) go through the shell, files keep opening in explorer
+        if location.contains("://") && open_uri(location) {
+            return;
+        }
+
+        let _ = Command::new("explorer").arg(location).spawn();
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = Command::new("open").arg(location).spawn();
+    }
 }
 
 #[tauri::command]

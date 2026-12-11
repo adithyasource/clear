@@ -465,6 +465,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
+ "windows-sys 0.59.0",
  "winreg 0.55.0",
 ]
 
