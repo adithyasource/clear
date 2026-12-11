@@ -7,16 +7,6 @@ import { translateText } from "@/utils/translateText";
 function MainFrame(props) {
   return (
     <div class="flex w-max flex-col gap-2 p-2">
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          console.log("system programs");
-        }}
-      >
-        {translateText("game.locate_system_programs")}
-      </button>
-
       <button type="button" class="small-btn w-max" onClick={props.open}>
         {translateText("game.locate_steam")}
       </button>
