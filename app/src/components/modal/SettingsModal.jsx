@@ -4,7 +4,7 @@ import { createSignal, onMount, Show } from "solid-js";
 import { Hotkeys } from "@/components/ui/Hotkeys.jsx";
 import { LanguageSelector } from "@/components/ui/LanguageSelector.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { Close, Steam } from "@/libraries/Icons.jsx";
+import { Close, EpicGames, Steam } from "@/libraries/Icons.jsx";
 import { writeUpdateData } from "@/services/libraryService";
 import { CLEAR_VERSION } from "@/stores/applicationStore.js";
 import { libraryData, setLibraryData } from "@/stores/libraryStore";
@@ -13,12 +13,13 @@ import { triggerToast } from "@/stores/toastStore";
 import { checkIfConnectedToInternet, checkIfConnectedToServer } from "@/utils/internet.js";
 import { translateText } from "@/utils/translateText";
 import { Disconnected, Globe, Server } from "../../libraries/Icons";
+import { importEpicGames } from "../../services/epicService";
 import { importSteamGames } from "../../services/steamService";
 import { openModal } from "../../stores/modalStore";
 import { LoadingModal } from "./Loading";
 
 export function SettingsModal() {
-  const [showImportAndOverwriteConfirm, setShowImportAndOverwriteConfirm] = createSignal(false);
+  const [pendingImport, setPendingImport] = createSignal();
   let importConfirmTimer;
   const [connectedToInternet, setConnectedToInternet] = createSignal();
   const [connectedToServer, setConnectedToServer] = createSignal();
@@ -28,7 +29,7 @@ export function SettingsModal() {
   // leaving the button forgets the pending confirm, so the next click asks again
   function resetImportConfirm() {
     clearTimeout(importConfirmTimer);
-    setShowImportAndOverwriteConfirm(false);
+    setPendingImport(undefined);
   }
 
   async function checkConnections() {
@@ -47,7 +48,7 @@ export function SettingsModal() {
     }
   }
 
-  async function handleImportSteamGames() {
+  async function handleImportGames(store) {
     try {
       await Promise.all([checkIfConnectedToInternet(), checkIfConnectedToServer()]);
     } catch (e) {
@@ -55,36 +56,35 @@ export function SettingsModal() {
       return;
     }
 
-    const hasSteamFolder = libraryData.folders.some((folder) => folder.name === "imported from steam");
-    let shouldImport = false;
+    const hasStoreFolder = libraryData.folders.some((folder) => folder.name === `imported from ${store}`);
 
-    if (hasSteamFolder) {
-      if (showImportAndOverwriteConfirm()) {
-        shouldImport = true;
-      } else {
-        setShowImportAndOverwriteConfirm(true);
+    // the first press only asks, the second one imports (unless the pointer left in between)
+    if (hasStoreFolder && pendingImport() !== store) {
+      setPendingImport(store);
 
-        clearTimeout(importConfirmTimer);
-        importConfirmTimer = setTimeout(resetImportConfirm, 2500);
-      }
-    } else {
-      shouldImport = true;
+      clearTimeout(importConfirmTimer);
+      importConfirmTimer = setTimeout(resetImportConfirm, 2500);
+      return;
     }
 
-    if (shouldImport) {
-      try {
-        openModal({
-          type: "loading",
-          component: LoadingModal,
-        });
+    resetImportConfirm();
 
+    try {
+      openModal({
+        type: "loading",
+        component: LoadingModal,
+      });
+
+      if (store === "steam") {
         await importSteamGames();
-
-        closeModal(true);
-      } catch (err) {
-        closeModal(true);
-        triggerToast(`error: ${err.message}`);
+      } else {
+        await importEpicGames();
       }
+
+      closeModal(true);
+    } catch (err) {
+      closeModal(true);
+      triggerToast(`error: ${err.message}`);
     }
   }
 
@@ -107,7 +107,7 @@ export function SettingsModal() {
             <Tooltip content={translateText("common.close")} />
           </button>
         </div>
-        <div class="mt-[25px] grid grid-cols-3 gap-y-4">
+        <div class="mt-[15px] grid grid-cols-3 gap-y-4">
           <button
             type="button"
             onClick={async () => {
@@ -234,7 +234,7 @@ export function SettingsModal() {
               <button
                 type="button"
                 class="tooltip-bottom icon-btn"
-                onClick={handleImportSteamGames}
+                onClick={() => handleImportGames("steam")}
                 onMouseLeave={resetImportConfirm}
               >
                 {translateText("steam")}
@@ -242,7 +242,7 @@ export function SettingsModal() {
                 <Steam />
                 {/* stays mounted so it can fade back out when the confirm window ends */}
                 <Tooltip
-                  class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
+                  class={pendingImport() === "steam" ? "" : "tip-hidden"}
                   content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
                 />
               </button>
@@ -250,16 +250,16 @@ export function SettingsModal() {
               <button
                 type="button"
                 class="tooltip-bottom icon-btn"
-                onClick={handleImportSteamGames}
+                onClick={() => handleImportGames("epic")}
                 onMouseLeave={resetImportConfirm}
               >
                 {translateText("epic")}
 
-                <Steam />
+                <EpicGames />
                 {/* stays mounted so it can fade back out when the confirm window ends */}
                 <Tooltip
-                  class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
-                  content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
+                  class={pendingImport() === "epic" ? "" : "tip-hidden"}
+                  content={<span class="text-danger!">{translateText("epic.import_overwrite_warning")}</span>}
                 />
               </button>
             </div>

@@ -92,6 +92,7 @@
   "steam.import_warning": "might not work perfectly!",
   "steam.import_overwrite_warning": "'imported from steam' folder will be overwritten. confirm?",
   "epic": "Epic Games™",
+  "epic.import_overwrite_warning": "'imported from epic' folder will be overwritten. confirm?",
   "sidebar.new_folder": "new folder",
   "sidebar.new_game": "new game",
   "sidebar.open": "open sidebar",
