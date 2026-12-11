@@ -55,6 +55,236 @@ fn read_steam_vdf() -> Result<Vec<u32>, String> {
     Ok(ids)
 }
 
+// the epic launcher (the new rust one) keeps its install state as an append only
+// jsonl log next to its caches, pointed to by the registry
+#[cfg(target_os = "windows")]
+fn epic_data_dir() -> Option<std::path::PathBuf> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    use winreg::RegKey;
+
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+
+    if let Ok(key) = hkcu.open_subkey(r"Software\Epic Games\EpicGamesLauncher") {
+        if let Ok(path) = key.get_value::<String, _>("AppDataPath") {
+            if !path.is_empty() {
+                return Some(std::path::PathBuf::from(path));
+            }
+        }
+    }
+
+    std::env::var_os("LOCALAPPDATA").map(|local| std::path::PathBuf::from(local).join("com.epicgames.eglv2"))
+}
+
+// folds the installations.jsonl event log down to the installs that exist right now,
+// a deleted entry drops the installation and a later entry replaces the earlier one
+#[cfg(target_os = "windows")]
+fn epic_installations(data_dir: &std::path::Path) -> Vec<serde_json::Value> {
+    let mut installations = std::collections::HashMap::new();
+
+    let Ok(log) = std::fs::read_to_string(data_dir.join("installations.jsonl")) else {
+        return Vec::new();
+    };
+
+    for line in log.lines() {
+        let Ok(event) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+
+        let Some(id) = event.get("installationId").and_then(|value| value.as_str()) else {
+            continue;
+        };
+
+        if event.get("deleted").and_then(|value| value.as_bool()).unwrap_or(false) {
+            installations.remove(id);
+        } else {
+            installations.insert(id.to_string(), event);
+        }
+    }
+
+    installations.into_values().collect()
+}
+
+// item id -> display name, the install log itself only carries ids
+#[cfg(target_os = "windows")]
+fn epic_catalog_titles(data_dir: &std::path::Path) -> std::collections::HashMap<String, String> {
+    let mut titles = std::collections::HashMap::new();
+
+    let catalog_path = data_dir.join("cache").join("prod").join("catalog-cache.json");
+
+    let Ok(text) = std::fs::read_to_string(catalog_path) else {
+        return titles;
+    };
+
+    let Ok(catalog) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return titles;
+    };
+
+    let Some(items) = catalog.get("items").and_then(|value| value.as_object()) else {
+        return titles;
+    };
+
+    for (item_id, entry) in items {
+        let title = entry
+            .get("item")
+            .and_then(|item| item.get("title"))
+            .and_then(|title| title.as_str());
+
+        if let Some(title) = title {
+            titles.insert(item_id.clone(), title.to_string());
+        }
+    }
+
+    titles
+}
+
+// older launcher versions kept one .item manifest per game under programdata,
+// still read for machines that were never migrated
+#[cfg(target_os = "windows")]
+fn read_epic_legacy_manifests() -> Vec<serde_json::Value> {
+    let mut games = Vec::new();
+
+    let manifests = std::env::var_os("ProgramData")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::path::PathBuf::from("C:\\ProgramData"))
+        .join("Epic")
+        .join("EpicGamesLauncher")
+        .join("Data")
+        .join("Manifests");
+
+    let Ok(entries) = std::fs::read_dir(manifests) else {
+        return games;
+    };
+
+    for entry in entries.flatten() {
+        let path = entry.path();
+
+        if path.extension().and_then(|extension| extension.to_str()) != Some("item") {
+            continue;
+        }
+
+        let Ok(text) = std::fs::read_to_string(&path) else {
+            continue;
+        };
+
+        let Ok(manifest) = serde_json::from_str::<serde_json::Value>(&text) else {
+            continue;
+        };
+
+        // dlc, engine installs and tooling live in the same folder
+        if !manifest.get("bIsApplication").and_then(|value| value.as_bool()).unwrap_or(false) {
+            continue;
+        }
+
+        let field = |key: &str| {
+            manifest
+                .get(key)
+                .and_then(|value| value.as_str())
+                .unwrap_or_default()
+                .to_string()
+        };
+
+        let app_name = field("AppName");
+        let install_location = field("InstallLocation");
+
+        if app_name.is_empty() || !std::path::Path::new(&install_location).is_dir() {
+            continue;
+        }
+
+        let namespace = field("CatalogNamespace");
+        let item_id = field("CatalogItemId");
+        let display_name = field("DisplayName");
+        let name = if display_name.is_empty() { app_name.clone() } else { display_name };
+
+        let launch_uri = if namespace.is_empty() || item_id.is_empty() {
+            format!("com.epicgames.launcher://apps/{app_name}?action=launch&silent=true")
+        } else {
+            format!(
+                "com.epicgames.launcher://apps/{namespace}%3A{item_id}%3A{app_name}?action=launch&silent=true"
+            )
+        };
+
+        games.push(serde_json::json!({
+            "appName": app_name,
+            "name": name,
+            "installLocation": install_location,
+            "launchUri": launch_uri,
+        }));
+    }
+
+    games
+}
+
+#[tauri::command]
+fn read_epic_games() -> Result<Vec<serde_json::Value>, String> {
+    #[cfg(not(target_os = "windows"))]
+    return Ok(Vec::new());
+
+    #[cfg(target_os = "windows")]
+    {
+        let mut games = Vec::new();
+
+        if let Some(data_dir) = epic_data_dir() {
+            let titles = epic_catalog_titles(&data_dir);
+
+            for installation in epic_installations(&data_dir) {
+                let field = |key: &str| {
+                    installation
+                        .get(key)
+                        .and_then(|value| value.as_str())
+                        .unwrap_or_default()
+                        .to_string()
+                };
+
+                // the log also keeps downloads that never finished
+                if !installation
+                    .get("complete")
+                    .and_then(|value| value.as_bool())
+                    .unwrap_or(false)
+                {
+                    continue;
+                }
+
+                let namespace = field("namespace");
+                let item_id = field("itemId");
+                let app_name = field("artifactId");
+                let install_location = field("dir");
+
+                if namespace.is_empty() || item_id.is_empty() || app_name.is_empty() {
+                    continue;
+                }
+
+                if !std::path::Path::new(&install_location).is_dir() {
+                    continue;
+                }
+
+                let name = titles.get(&item_id).cloned().unwrap_or_else(|| app_name.clone());
+
+                games.push(serde_json::json!({
+                    "appName": app_name,
+                    "name": name,
+                    "installLocation": install_location,
+                    "launchUri": format!(
+                        "com.epicgames.launcher://apps/{namespace}%3A{item_id}%3A{app_name}?action=launch&silent=true"
+                    ),
+                }));
+            }
+        }
+
+        games.extend(read_epic_legacy_manifests());
+
+        games.sort_by_key(|game| {
+            game.get("name")
+                .and_then(|value| value.as_str())
+                .unwrap_or_default()
+                .to_lowercase()
+        });
+
+        games.dedup_by(|game, other| game.get("launchUri") == other.get("launchUri"));
+
+        Ok(games)
+    }
+}
+
 #[tauri::command]
 async fn download_image(link: String, location: String) -> Result<(), String> {
     use std::process::Command;
@@ -111,6 +341,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_location,
             read_steam_vdf,
+            read_epic_games,
             download_image,
             get_platform,
             delete_asset

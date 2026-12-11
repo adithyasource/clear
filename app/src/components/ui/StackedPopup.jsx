@@ -4,17 +4,17 @@ import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
 // a floating panel that can stack a second panel on top of itself.
-// `main` and `stacked` are components, main gets `open` and stacked gets
+// `main` is a component that gets `open` (hand it the component to stack on top)
 // `close`, everything inside either of them is up to the caller.
 export function StackedPopup(props) {
-  const [showStacked, setShowStacked] = createSignal(false);
+  const [stackedFrame, setStackedFrame] = createSignal(null);
 
-  function open() {
-    setShowStacked(true);
+  function open(frame) {
+    setStackedFrame(() => frame);
   }
 
   function close() {
-    setShowStacked(false);
+    setStackedFrame(null);
   }
 
   onMount(() => {
@@ -24,7 +24,7 @@ export function StackedPopup(props) {
       // escape should only drop the popup, not the whole modal behind it
       e.stopPropagation();
 
-      if (showStacked()) {
+      if (stackedFrame()) {
         close();
       } else {
         props.onClose();
@@ -48,20 +48,20 @@ export function StackedPopup(props) {
       >
         <div class="relative">
           <div class="panel-surface transition duration-150 motion-reduce:duration-0">
-            <div class={`${showStacked() ? "opacity-50" : ""}`}>
+            <div class={`${stackedFrame() ? "opacity-50" : ""}`}>
               <Dynamic component={props.main} open={open} />
             </div>
           </div>
 
           {/* while something is stacked on top, a click anywhere on the main frame drops it */}
-          <Show when={showStacked()}>
+          <Show when={stackedFrame()}>
             <div class="absolute inset-0 cursor-pointer" onClick={close} />
           </Show>
         </div>
 
-        <Show when={props.stacked && showStacked()}>
+        <Show when={stackedFrame()}>
           <div class="panel-surface">
-            <Dynamic component={props.stacked} close={close} />
+            <Dynamic component={stackedFrame()} close={close} />
           </div>
         </Show>
       </div>

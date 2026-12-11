@@ -9,19 +9,24 @@ export function locationJoin(locationsList) {
 }
 
 export function getExecutableFileName(location) {
+  const value = location.toString();
+
   // splits both / and \ paths since a library created on windows can be
   // viewed on macos and vice versa
-  if (location.toString().startsWith("steam://")) {
-    const id = location.toString().split("/").pop();
+  if (value.startsWith("steam://")) {
+    const id = value.split("/").pop();
     return `steamId: ${id}`;
   }
 
-  return location.toString().split("\\").pop().split("/").pop();
+  // launcher uris (epic) have no file name, the game name is shown instead
+  if (value.includes("://")) return "launcher";
+
+  return value.split("\\").pop().split("/").pop();
 }
 
 export function getExecutableParentFolder(location) {
-  if (location.toString().startsWith("steam://")) {
-    throw new Error("no parent, location is a steam game");
+  if (location.toString().includes("://")) {
+    throw new Error("no parent, location is a launcher game");
   }
 
   if (systemPlatform() === "windows") {

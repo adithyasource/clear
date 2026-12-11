@@ -1,14 +1,64 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
+import { getInstalledEpicGames } from "@/services/epicService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
 import { translateText } from "@/utils/translateText";
 
-// the first frame of the popup, the three ways a game can be located
+// a scrollable list of games with their logo, used by both store frames
+function GameList(props) {
+  return (
+    <div class="flex max-h-50 w-96 flex-col gap-1 overflow-y-auto">
+      <For each={props.games()}>
+        {(game) => (
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center gap-3 p-1 text-left transition hover:bg-card-hover"
+            onClick={() => {
+              props.onSelect(game);
+            }}
+          >
+            <Show when={game.logo} fallback={<div class="h-9 w-24 shrink-0 bg-media-placeholder" />}>
+              <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
+            </Show>
+
+            <span class="truncate">{game.name}</span>
+          </button>
+        )}
+      </For>
+
+      <Show when={props.loading()}>
+        <span class="p-1 opacity-50">{translateText("common.loading")}</span>
+      </Show>
+
+      <Show when={!props.loading() && props.games().length === 0}>
+        <span class="p-1 opacity-50">{translateText(props.emptyText)}</span>
+      </Show>
+    </div>
+  );
+}
+
+// the first frame of the popup, the ways a game can be located
 function MainFrame(props) {
   return (
     <div class="flex w-max flex-col gap-2 p-2">
-      <button type="button" class="small-btn w-max" onClick={props.open}>
+      <button
+        type="button"
+        class="small-btn w-max"
+        onClick={() => {
+          props.open(() => <SteamFrame onSelect={props.onPickSteamGame} />);
+        }}
+      >
         {translateText("game.locate_steam")}
+      </button>
+
+      <button
+        type="button"
+        class="small-btn w-max"
+        onClick={() => {
+          props.open(() => <EpicFrame onSelect={props.onPickEpicGame} />);
+        }}
+      >
+        {translateText("game.locate_epic")}
       </button>
 
       <button type="button" class="small-btn w-max" onClick={props.pickFile}>
@@ -36,33 +86,40 @@ function SteamFrame(props) {
     <div class="flex w-max flex-col gap-2 p-2">
       <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
 
-      <div class="flex max-h-72 w-96 flex-col gap-1 overflow-y-auto">
-        <For each={steamGames()}>
-          {(game) => (
-            <button
-              type="button"
-              class="flex w-full cursor-pointer items-center gap-3 p-1 text-left transition hover:bg-card-hover"
-              onClick={() => {
-                props.onSelect(game);
-              }}
-            >
-              <Show when={game.logo} fallback={<div class="h-9 w-24 shrink-0 bg-media-placeholder" />}>
-                <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
-              </Show>
+      <GameList
+        games={steamGames}
+        loading={loading}
+        emptyText="error.no_steam_games"
+        onSelect={(game) => props.onSelect(game)}
+      />
+    </div>
+  );
+}
 
-              <span class="truncate">{game.name}</span>
-            </button>
-          )}
-        </For>
+// the same thing for the epic launcher, the launch uri of the picked game
+// becomes the game location as is
+function EpicFrame(props) {
+  const [epicGames, setEpicGames] = createSignal([]);
+  const [loading, setLoading] = createSignal(true);
 
-        <Show when={loading()}>
-          <span class="p-1 opacity-50">{translateText("common.loading")}</span>
-        </Show>
+  onMount(async () => {
+    await getInstalledEpicGames((game) => {
+      setEpicGames((games) => [...games, game]);
+    });
 
-        <Show when={!loading() && steamGames().length === 0}>
-          <span class="p-1 opacity-50">{translateText("error.no_steam_games")}</span>
-        </Show>
-      </div>
+    setLoading(false);
+  });
+
+  return (
+    <div class="flex w-max flex-col gap-2 p-2">
+      <h2 class="h2-title opacity-80">{translateText("game.epic_locate_title")}</h2>
+
+      <GameList
+        games={epicGames}
+        loading={loading}
+        emptyText="error.no_epic_games"
+        onSelect={(game) => props.onSelect(game)}
+      />
     </div>
   );
 }
@@ -70,8 +127,14 @@ function SteamFrame(props) {
 export function LocateGamePopup(props) {
   return (
     <StackedPopup
-      main={(frameProps) => <MainFrame open={frameProps.open} pickFile={props.onPickFile} />}
-      stacked={(frameProps) => <SteamFrame close={frameProps.close} onSelect={props.onPickSteamGame} />}
+      main={(frameProps) => (
+        <MainFrame
+          open={frameProps.open}
+          pickFile={props.onPickFile}
+          onPickSteamGame={props.onPickSteamGame}
+          onPickEpicGame={props.onPickEpicGame}
+        />
+      )}
       onClose={props.onClose}
     />
   );

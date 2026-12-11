@@ -465,6 +465,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
+ "winreg 0.55.0",
 ]
 
 [[package]]

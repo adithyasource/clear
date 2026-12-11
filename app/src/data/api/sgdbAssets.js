@@ -80,3 +80,21 @@ export async function steamGameLogo(steamId) {
     throw new Error(`could not find that steam game: ${getErrorMessage(err)}`, { cause: err });
   }
 }
+
+// name + most popular logo of one epic game, matched by its title on steamgriddb
+export async function epicGameLogo(gameName) {
+  try {
+    const response = await fetch(
+      `${import.meta.env.VITE_CLEAR_API_URL}/games/epic/${encodeURIComponent(gameName)}/logo`,
+    );
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error("epic game not found");
+    }
+
+    return result.data;
+  } catch (err) {
+    throw new Error(`could not find that epic game: ${getErrorMessage(err)}`, { cause: err });
+  }
+}

@@ -6,7 +6,7 @@ import { LocateGamePopup } from "@/components/ui/LocateGamePopup.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { gameSearchResults } from "@/data/api/sgdbAssets.js";
 import { getImagePath } from "@/data/storage/imageStroage";
-import { ChevronArrow, Close, SaveDisk, Steam, TrashDelete } from "@/libraries/Icons.jsx";
+import { ChevronArrow, Close, EpicGames, SaveDisk, Steam, TrashDelete } from "@/libraries/Icons.jsx";
 import { deleteGame, updateGame } from "@/services/gameService";
 import {
   changeImageRemoteLocationIndex,
@@ -43,6 +43,7 @@ export function EditGameModal() {
   const [gameLocation, setGameLocation] = createSignal();
   const [showLocatePopup, setShowLocatePopup] = createSignal(false);
   const [pickedSteamGame, setPickedSteamGame] = createSignal();
+  const [pickedEpicGame, setPickedEpicGame] = createSignal();
 
   const [gameName, setGameName] = createSignal();
   const [favourite, setFavourite] = createSignal();
@@ -68,13 +69,13 @@ export function EditGameModal() {
   const [hoveredAsset, setHoveredAsset] = createSignal(null);
   const [hoveringLocate, setHoveringLocate] = createSignal(false);
 
-  // opens the folder holding the executable, steam games get launched instead
+  // opens the folder holding the executable, launcher games (steam / epic) get launched instead
   function openGameLocation() {
     if (!gameLocation()) return;
 
     try {
       invoke("open_location", {
-        location: gameLocation().startsWith("steam://") ? gameLocation() : getExecutableParentFolder(gameLocation()),
+        location: gameLocation().includes("://") ? gameLocation() : getExecutableParentFolder(gameLocation()),
       });
     } catch (e) {
       triggerToast(e.message);
@@ -742,12 +743,14 @@ export function EditGameModal() {
                 class="btn w-max"
               >
                 <Show
-                  when={gameLocation()?.startsWith("steam://")}
+                  when={gameLocation()?.includes("://")}
                   fallback={!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
                 >
                   <span class="flex w-max items-center gap-2">
-                    <Steam />
-                    <span class="max-w-32 truncate">{pickedSteamGame()?.name ?? gameName()}</span>
+                    <Show when={gameLocation().startsWith("steam://")} fallback={<EpicGames />}>
+                      <Steam />
+                    </Show>
+                    <span class="max-w-32 truncate">{pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}</span>
                   </span>
                 </Show>
               </button>
@@ -760,6 +763,7 @@ export function EditGameModal() {
                   onPickFile={() => {
                     setShowLocatePopup(false);
                     setPickedSteamGame(undefined);
+                    setPickedEpicGame(undefined);
                     selectGameLocation(setGameLocation);
                   }}
                   onPickSteamGame={(game) => {
@@ -768,6 +772,15 @@ export function EditGameModal() {
 
                     // the picked name is only used for the locate button, the name field stays untouched
                     setPickedSteamGame(game);
+                    setPickedEpicGame(undefined);
+                  }}
+                  onPickEpicGame={(game) => {
+                    setShowLocatePopup(false);
+                    setGameLocation(game.launchUri);
+
+                    // same as steam, the epic launcher uri is the whole game location
+                    setPickedEpicGame(game);
+                    setPickedSteamGame(undefined);
                   }}
                 />
               </Show>
