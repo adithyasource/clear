@@ -8,13 +8,19 @@
   position: absolute;
   z-index: 99999999;
   gap: 6px;
-  display: none;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  /* the delay on visibility lets the opacity fade finish before the tip is gone */
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
 }
 
 .tip-section {
   width: max-content;
   padding: 2px 8px;
-  opacity: 0;
   backdrop-filter: blur(10px);
 
   @apply border-2 border-solid border-tooltip-border bg-tooltip text-foreground;
@@ -23,23 +29,19 @@
 /* visibility ---------------- */
 
 [class*="tooltip-"]:hover > .tip-content,
-body.user-is-tabbing [class*="tooltip-"]:focus > .tip-content {
-  display: flex;
-}
-
+body.user-is-tabbing [class*="tooltip-"]:focus > .tip-content,
 [class*="tooltip-delayed-"]:hover > .tip-content,
 body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content {
-  display: flex;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.2s ease;
 }
 
-[class*="tooltip-"]:hover > .tip-content > .tip-section,
-body.user-is-tabbing [class*="tooltip-"]:focus > .tip-content > .tip-section {
-  animation: normalFadeIn 0.2s ease both;
-}
-
-[class*="tooltip-delayed-"]:hover > .tip-content > .tip-section,
-body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content > .tip-section {
-  animation: normalFadeIn 0.2s ease 0.4s both;
+/* delayed tooltips wait for the pointer to rest on them before fading in */
+[class*="tooltip-delayed-"]:hover > .tip-content,
+body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content {
+  transition: opacity 0.2s ease 0.4s;
 }
 
 /* positioning --------------- */
@@ -90,4 +92,15 @@ body.user-is-tabbing [class*="tooltip-delayed-"]:focus > .tip-content > .tip-sec
   top: 5%;
   right: 5%;
   transform: translate(0%, -17%);
+}
+
+/* a mounted tooltip that should fade out instead of being dropped, keeps the
+   waiting state of the import warning invisible while it is still faded out */
+[class*="tooltip-"] > .tip-content.tip-hidden {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    visibility 0s linear 0.2s;
 }

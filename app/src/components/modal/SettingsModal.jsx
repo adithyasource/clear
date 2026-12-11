@@ -19,10 +19,17 @@ import { LoadingModal } from "./Loading";
 
 export function SettingsModal() {
   const [showImportAndOverwriteConfirm, setShowImportAndOverwriteConfirm] = createSignal(false);
+  let importConfirmTimer;
   const [connectedToInternet, setConnectedToInternet] = createSignal();
   const [connectedToServer, setConnectedToServer] = createSignal();
 
   onMount(async () => await checkConnections());
+
+  // leaving the button forgets the pending confirm, so the next click asks again
+  function resetImportConfirm() {
+    clearTimeout(importConfirmTimer);
+    setShowImportAndOverwriteConfirm(false);
+  }
 
   async function checkConnections() {
     try {
@@ -57,9 +64,8 @@ export function SettingsModal() {
       } else {
         setShowImportAndOverwriteConfirm(true);
 
-        setTimeout(() => {
-          setShowImportAndOverwriteConfirm(false);
-        }, 2500);
+        clearTimeout(importConfirmTimer);
+        importConfirmTimer = setTimeout(resetImportConfirm, 2500);
       }
     } else {
       shouldImport = true;
@@ -225,15 +231,20 @@ export function SettingsModal() {
 
         <div class="mt-[35px] flex flex-row items-start gap-4">
           <div>
-            <button type="button" class="tooltip-bottom icon-btn" onClick={handleImportSteamGames}>
-              <Show when={!libraryData.folders["imported from steam"]} fallback={translateText("steam.import")}>
-                <Show when={showImportAndOverwriteConfirm()} fallback={translateText("steam.import")}>
-                  <span class="danger-text">{translateText("steam.import_overwrite_warning")}</span>
-                </Show>
-              </Show>
+            <button
+              type="button"
+              class="tooltip-bottom icon-btn"
+              onClick={handleImportSteamGames}
+              onMouseLeave={resetImportConfirm}
+            >
+              {translateText("steam")}
 
               <Steam />
-              <Tooltip content={translateText("steam.import_warning")} />
+              {/* stays mounted so it can fade back out when the confirm window ends */}
+              <Tooltip
+                class={showImportAndOverwriteConfirm() ? "" : "tip-hidden"}
+                content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
+              />
             </button>
           </div>
 

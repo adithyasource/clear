@@ -45,4 +45,8 @@ body.user-is-tabbing select:focus {
   [class*="tooltip-"]:focus::after {
     animation: none;
   }
+
+  .tip-content {
+    transition: none;
+  }
 }
