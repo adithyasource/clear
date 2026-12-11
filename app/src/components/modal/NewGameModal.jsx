@@ -56,6 +56,18 @@ export function NewGameModal() {
     }
   }
 
+  // new games only ever have one thing to do with an image, remove it
+  function handleAssetContextMenu(e, image, setImage, type) {
+    if (!image().data) return;
+
+    openContextMenu(e, [
+      {
+        title: `remove ${type} image`,
+        onClick: () => setImage({ type: "local", data: undefined }),
+      },
+    ]);
+  }
+
   function handleLocateContextMenu(e) {
     if (!gameLocation()) return;
 
@@ -320,8 +332,8 @@ export function NewGameModal() {
               }
             }
           }}
-          onContextMenu={() => {
-            setGridImage({ type: "local", data: undefined });
+          onContextMenu={(e) => {
+            handleAssetContextMenu(e, gridImage, setGridImage, "grid");
           }}
           class="press-image tooltip-bottom aspect-2/3 h-[400px] cursor-pointer bg-media-placeholder p-0 max-large:h-[300px]"
         >
@@ -374,8 +386,8 @@ export function NewGameModal() {
                   }
                 }
               }}
-              onContextMenu={() => {
-                setHeroImage({ type: "local", data: undefined });
+              onContextMenu={(e) => {
+                handleAssetContextMenu(e, heroImage, setHeroImage, "hero");
               }}
               class="press-image tooltip-center aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
             >
@@ -427,8 +439,8 @@ export function NewGameModal() {
               onClick={() => {
                 selectImageFileLocation(setLogoImage);
               }}
-              onContextMenu={() => {
-                setLogoImage({ type: "local", data: undefined });
+              onContextMenu={(e) => {
+                handleAssetContextMenu(e, logoImage, setLogoImage, "logo");
               }}
               onScroll={() => {}}
               onMouseEnter={(e) => {
@@ -486,8 +498,8 @@ export function NewGameModal() {
               onClick={() => {
                 selectImageFileLocation(setIconImage);
               }}
-              onContextMenu={() => {
-                setIconImage({ type: "local", data: undefined });
+              onContextMenu={(e) => {
+                handleAssetContextMenu(e, iconImage, setIconImage, "icon");
               }}
               onScroll={() => {}}
               onMouseEnter={(e) => {

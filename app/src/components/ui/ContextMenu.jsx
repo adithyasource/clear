@@ -30,7 +30,7 @@ export function ContextMenu() {
         >
           <div
             id="menu"
-            class="panel-surface absolute z-100000 flex flex-col gap-4 p-2"
+            class="panel-surface absolute z-100000 flex flex-col gap-3 p-2"
             style={{
               top: `${menuData().position[1]}px`,
               left: `${menuData().position[0]}px`,
