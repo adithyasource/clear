@@ -782,6 +782,13 @@ export function EditGameModal() {
                     if (!gameName()) setGameName(game.name);
                     setPickedSteamGame(undefined);
                   }}
+                  onPickProgram={(program) => {
+                    setPickedSteamGame(undefined);
+                    setPickedEpicGame(undefined);
+                    setGameLocation(program.path);
+
+                    if (!gameName()) setGameName(program.name);
+                  }}
                   onAutofill={async (game) => {
                     try {
                       const { warning } = await autofillGameAssets({

@@ -1,9 +1,11 @@
 import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
+import { convertFileSrc } from "@tauri-apps/api/core";
 import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
 import { Loading, Steam, EpicGames } from "@/libraries/Icons.jsx";
 import { getInstalledEpicGames } from "@/services/epicService.js";
 import { disableKeyboardMode } from "@/services/keyboardService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
+import { extractProgramIcons, getSystemPrograms } from "@/services/systemProgramService.js";
 import { fuzzysearch } from "@/utils/fuzzysearch.js";
 import { translateText } from "@/utils/translateText";
 
@@ -91,36 +93,50 @@ function GameList(props) {
         <div>
           <div ref={listElement} class="thin-scrollbar flex max-h-50 flex-col gap-1 overflow-y-auto">
             <For each={filteredGames()}>
-              {(game, index) => (
-                <div class="popup-fade-in" style={{ "animation-delay": `${Math.min(index() * 25, 400)}ms` }}>
-                  <button
-                    type="button"
-                    class={`flex w-full cursor-pointer items-center gap-3 p-1 text-left ${
-                      hovered() === game || highlighted() === index() ? "bg-card-hover" : ""
-                    } ${fadingRow() === game ? "popup-row-hover" : ""}`}
-                    onMouseEnter={() => {
-                      setHovered(game);
+              {(game, index) => {
+                // a shortcut icon can arrive after the rows are already up
+                const icon = () => game.icon ?? props.icons?.()[game.path];
 
-                      if (freshEntry) {
-                        freshEntry = false;
-                        setFadingRow(game);
-                        return;
-                      }
+                return (
+                  <div class="popup-fade-in" style={{ "animation-delay": `${Math.min(index() * 25, 400)}ms` }}>
+                    <button
+                      type="button"
+                      class={`flex w-full cursor-pointer items-center gap-3 p-1 text-left ${
+                        hovered() === game || highlighted() === index() ? "bg-card-hover" : ""
+                      } ${fadingRow() === game ? "popup-row-hover" : ""}`}
+                      onMouseEnter={() => {
+                        setHovered(game);
 
-                      setFadingRow();
-                    }}
-                    onClick={() => {
-                      props.onSelect(game);
-                    }}
-                  >
-                    <Show when={game.logo} fallback={<div class="h-9 w-24 shrink-0 bg-media-placeholder" />}>
-                      <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
-                    </Show>
+                        if (freshEntry) {
+                          freshEntry = false;
+                          setFadingRow(game);
+                          return;
+                        }
 
-                    <span class="truncate">{game.name}</span>
-                  </button>
-                </div>
-              )}
+                        setFadingRow();
+                      }}
+                      onClick={() => {
+                        props.onSelect(game);
+                      }}
+                    >
+                      {/* a shortcut icon if there is one, else the wide store logo */}
+                      <Show when={icon()}>
+                        <img src={convertFileSrc(icon())} alt="" class="h-6 w-6 shrink-0 object-contain!" />
+                      </Show>
+
+                      <Show when={!icon() && game.logo}>
+                        <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
+                      </Show>
+
+                      <Show when={!icon() && !game.logo && props.placeholder !== false}>
+                        <div class="h-9 w-24 shrink-0 bg-media-placeholder" />
+                      </Show>
+
+                      <span class="truncate">{game.name}</span>
+                    </button>
+                  </div>
+                );
+              }}
             </For>
           </div>
         </div>
@@ -195,6 +211,33 @@ function MainFrame(props) {
         }}
       >
         {translateText("game.locate_file")}
+      </button>
+
+      <button
+        type="button"
+        class="small-btn w-max"
+        onClick={() => {
+          props.open(() => (
+            <SystemProgramsFrame
+              onSelect={(program) => {
+                props.open(() => (
+                  <AutofillFrame
+                    onAnswer={(autofill) => {
+                      // committing here keeps the locate button (and the popup
+                      // anchored to it) from resizing while the question is up
+                      props.onPickProgram(program);
+
+                      if (autofill) props.onAutofill(program);
+                      props.closePopup();
+                    }}
+                  />
+                ));
+              }}
+            />
+          ));
+        }}
+      >
+        {translateText("game.locate_system_programs")}
       </button>
 
       <button
@@ -298,6 +341,42 @@ function SteamFrame(props) {
   );
 }
 
+// every program with a start menu shortcut, its path becomes the game location
+function SystemProgramsFrame(props) {
+  const [programs, setPrograms] = createSignal([]);
+  const [icons, setIcons] = createSignal({});
+  const [loading, setLoading] = createSignal(true);
+
+  onMount(async () => {
+    // the list shows up right away, its icons are extracted afterwards
+    setPrograms(await getSystemPrograms());
+    setLoading(false);
+
+    setIcons(await extractProgramIcons());
+  });
+
+  return (
+    <div class="flex w-max flex-col p-3">
+      <Show when={loading()}>
+        <div class="flex w-80 items-center justify-between gap-2">
+          <h2 class="h2-title opacity-80">{translateText("game.system_locate_title")}</h2>
+
+          <Loading />
+        </div>
+      </Show>
+
+      <GameList
+        games={programs}
+        icons={icons}
+        loading={loading}
+        emptyText="error.no_system_programs"
+        placeholder={false}
+        onSelect={(program) => props.onSelect(program)}
+      />
+    </div>
+  );
+}
+
 // the same thing for the epic launcher, the launch uri of the picked game
 // becomes the game location as is
 function EpicFrame(props) {
@@ -346,6 +425,7 @@ export function LocateGamePopup(props) {
           pickFile={props.onPickFile}
           onPickSteamGame={props.onPickSteamGame}
           onPickEpicGame={props.onPickEpicGame}
+          onPickProgram={props.onPickProgram}
           onAutofill={props.onAutofill}
         />
       )}
