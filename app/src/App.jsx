@@ -1,4 +1,4 @@
-import { createEffect, createMemo, For, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { ModalFrame } from "@/components/modal/ModalFrame";
 import { SideBar } from "@/components/sidebar/SideBar.jsx";
 import { Toast } from "@/components/Toast.jsx";
@@ -7,7 +7,8 @@ import { GameCards } from "@/components/ui/GameCards.jsx";
 import { Hotkeys } from "@/components/ui/Hotkeys.jsx";
 import { LanguageSelector } from "@/components/ui/LanguageSelector.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { ChevronArrows, EmptyTray, Steam } from "@/libraries/Icons.jsx";
+import { ChevronArrows, EmptyTray, EpicGames, Steam } from "@/libraries/Icons.jsx";
+import { importEpicGames } from "@/services/epicService.js";
 import { checkGameFiles } from "@/services/gameFileService.js";
 import { getData } from "@/services/libraryService.js";
 import { importSteamGames } from "@/services/steamService.js";
@@ -27,7 +28,16 @@ import { search } from "./stores/searchStore.js";
 import "./App.css";
 
 function App() {
-  async function handleImportSteamGames() {
+  const [pendingImport, setPendingImport] = createSignal();
+  let importConfirmTimer;
+
+  // leaving the button forgets the pending confirm, so the next click asks again
+  function resetImportConfirm() {
+    clearTimeout(importConfirmTimer);
+    setPendingImport(undefined);
+  }
+
+  async function handleImportGames(store) {
     try {
       await Promise.all([checkIfConnectedToInternet(), checkIfConnectedToServer()]);
     } catch (e) {
@@ -35,13 +45,30 @@ function App() {
       return;
     }
 
+    const hasStoreFolder = libraryData.folders.some((folder) => folder.name === `imported from ${store}`);
+
+    // the first press only asks, the second one imports (unless the pointer left in between)
+    if (hasStoreFolder && pendingImport() !== store) {
+      setPendingImport(store);
+
+      clearTimeout(importConfirmTimer);
+      importConfirmTimer = setTimeout(resetImportConfirm, 2500);
+      return;
+    }
+
+    resetImportConfirm();
+
     try {
       openModal({
         type: "loading",
         component: LoadingModal,
       });
 
-      await importSteamGames();
+      if (store === "steam") {
+        await importSteamGames();
+      } else {
+        await importEpicGames();
+      }
 
       closeModal(true);
     } catch (err) {
@@ -201,21 +228,50 @@ function App() {
                 <br />- {translateText("welcome.check_settings")}
               </p>
 
-              <div class="mt-8.5 flex gap-6">
-                <button
-                  type="button"
-                  class="standardButton tooltip-bottom icon-btn w-max!"
-                  onClick={handleImportSteamGames}
-                >
-                  {translateText("steam.import")}
-                  <Steam />
-                  <Tooltip content={translateText("steam.import_warning")} />
-                </button>
+              <div class="mt-8.5">
+                <p class="pb-1 text-muted">import games from </p>
+                <div class="flex gap-4">
+                  <button
+                    type="button"
+                    class="tooltip-bottom icon-btn z-10"
+                    onClick={() => handleImportGames("steam")}
+                    onMouseLeave={resetImportConfirm}
+                  >
+                    {translateText("steam")}
 
+                    <Steam />
+                    {/* stays mounted so it can fade back out when the confirm window ends */}
+                    <Tooltip
+                      class={pendingImport() === "steam" ? "" : "tip-hidden"}
+                      content={<span class="text-danger!">{translateText("steam.import_overwrite_warning")}</span>}
+                    />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="tooltip-bottom icon-btn z-10"
+                    onClick={() => handleImportGames("epic")}
+                    onMouseLeave={resetImportConfirm}
+                  >
+                    {translateText("epic")}
+
+                    <EpicGames />
+                    {/* stays mounted so it can fade back out when the confirm window ends */}
+                    <Tooltip
+                      class={pendingImport() === "epic" ? "" : "tip-hidden"}
+                      content={<span class="text-danger!">{translateText("epic.import_overwrite_warning")}</span>}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-8.5">
                 <LanguageSelector onSettingsPage={false} />
               </div>
 
-              <Hotkeys onSettingsPage={false} />
+              <div class="mt-8.75 opacity-50">
+                <Hotkeys onSettingsPage={false} />
+              </div>
             </div>
           </div>
         </Show>

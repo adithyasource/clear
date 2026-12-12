@@ -1,84 +1,39 @@
-import { Show } from "solid-js";
+import { For } from "solid-js";
 import { systemPlatform } from "@/stores/applicationStore";
 import { translateText } from "@/utils/translateText";
 
-export function Hotkeys(props) {
-  const modifierKeyPrefix = systemPlatform() === "windows" ? "ctrl" : "⌘";
+// the same list on both screens, only the column count differs
+const hotkeys = [
+  { key: "n", label: "sidebar.new_game" },
+  { key: ",", label: "sidebar.open_settings" },
+  { key: "f", label: "search.search_bar" },
+  { key: "m", label: "sidebar.new_folder" },
+  { key: "l", label: "sidebar.open_notepad" },
+  { key: "s", label: "sidebar.hide" },
+  { key: "w", label: "sidebar.close_app" },
+  { key: "- / =", label: "sidebar.change_zoom" },
+  { key: "click", label: "search.quick_open" },
+];
+
+function Hotkey(props) {
+  // read inside the jsx so it follows the platform once it is known
+  const modifier = () => (systemPlatform() === "windows" ? "ctrl" : "⌘");
 
   return (
-    <>
-      <div class={`grid gap-y-4 ${props.onSettingsPage ? "grid-cols-3" : "grid-cols-2"}`}>
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + n</div>
-
-          {translateText("sidebar.new_game")}
-        </div>
-
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + ,</div>
-
-          {translateText("sidebar.open_settings")}
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + f</div>
-
-          {translateText("search.search_bar")}
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + m</div>
-
-          {translateText("sidebar.new_folder")}
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + l</div>
-
-          {translateText("sidebar.open_notepad")}
-        </div>
-        <div class="flex items-center gap-3">
-          <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + s</div>
-
-          {translateText("sidebar.hide")}
-        </div>
-
-        <Show when={props.onSettingsPage}>
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + w</div>
-
-            {translateText("sidebar.close_app")}
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} - / =</div>
-
-            {translateText("sidebar.change_zoom")}
-          </div>
-
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + click</div>
-
-            {translateText("search.quick_open")}
-          </div>
-        </Show>
+    <div class="flex items-center gap-3">
+      <div class="w-max bg-card-muted px-3 py-1">
+        {modifier()} + {props.hotkey.key}
       </div>
 
-      <Show when={!props.onSettingsPage}>
-        <div class="mt-8.75 grid gap-y-4">
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + f</div>
+      {translateText(props.hotkey.label)}
+    </div>
+  );
+}
 
-            {translateText("search.search_bar")}
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + \\</div>
-
-            {translateText("sidebar.hide")}
-          </div>
-          <div class="flex items-center gap-3">
-            <div class="w-max bg-card-muted px-3 py-1">{modifierKeyPrefix} + click</div>
-
-            {translateText("search.quick_open")}
-          </div>
-        </div>
-      </Show>
-    </>
+export function Hotkeys(props) {
+  return (
+    <div class={`grid gap-y-4 ${props.onSettingsPage ? "grid-cols-3" : "grid-cols-2"}`}>
+      <For each={hotkeys}>{(hotkey) => <Hotkey hotkey={hotkey} />}</For>
+    </div>
   );
 }

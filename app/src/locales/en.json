@@ -92,7 +92,6 @@
   "sidebar.expand": "expand",
   "sidebar.skip_to_games": "skip to games",
   "steam": "Steam™",
-  "steam.import_warning": "might not work perfectly!",
   "steam.import_overwrite_warning": "'imported from steam' folder will be overwritten. confirm?",
   "epic": "Epic Games™",
   "epic.import_overwrite_warning": "'imported from epic' folder will be overwritten. confirm?",

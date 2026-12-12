@@ -43,7 +43,7 @@ export function LanguageSelector({ onSettingsPage }) {
 
         document.getElementById("firstDropdownItem").focus();
       }}
-      class={onSettingsPage ? "w-full cursor-pointer p-0 text-left" : "btn relative"}
+      class={onSettingsPage ? "w-full cursor-pointer p-0 text-left" : "btn relative z-10"}
     >
       <span class="text-muted">[{translateText("settings.language")}]</span>
       &nbsp;
