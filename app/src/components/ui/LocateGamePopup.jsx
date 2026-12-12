@@ -1,8 +1,10 @@
-import { createSignal, For, onMount, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
 import { Loading, Steam, EpicGames } from "@/libraries/Icons.jsx";
 import { getInstalledEpicGames } from "@/services/epicService.js";
+import { disableKeyboardMode } from "@/services/keyboardService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
+import { fuzzysearch } from "@/utils/fuzzysearch.js";
 import { translateText } from "@/utils/translateText";
 
 // the games only show up once every one of them (and its logo) is in, the
@@ -10,6 +12,59 @@ import { translateText } from "@/utils/translateText";
 function GameList(props) {
   const [hovered, setHovered] = createSignal();
   const [fadingRow, setFadingRow] = createSignal();
+  const [filter, setFilter] = createSignal("");
+  const [highlighted, setHighlighted] = createSignal(-1);
+  let listElement;
+  let filterInput;
+
+  // same fuzzy match the search bar uses
+  const filteredGames = createMemo(() => {
+    const query = filter().toLowerCase().trim();
+
+    if (!query) return props.games();
+
+    return props.games().filter((game) => fuzzysearch(query, game.name.toLowerCase()));
+  });
+
+  // a row is 44px plus the 4px gap, with 12px above the list
+  const listHeight = () => {
+    const rows = filteredGames().length;
+    if (!rows) return 0;
+
+    return Math.min(12 + rows * 48 - 4, 212);
+  };
+
+  // arrows walk the filtered list, wrapping at both ends
+  function moveHighlight(step) {
+    const rows = filteredGames().length;
+    if (!rows) return;
+
+    setHighlighted((current) => {
+      const next = current + step;
+
+      if (next < 0) return rows - 1;
+      if (next >= rows) return 0;
+      return next;
+    });
+  }
+
+  // jump into the filter once the games are in, without the keyboard focus ring
+  createEffect(() => {
+    if (props.loading()) return;
+
+    // this focus is not a tab stop, so drop the tabbing styles around it
+    disableKeyboardMode();
+    filterInput?.focus({ preventScroll: true, focusVisible: false });
+  });
+
+  // keep the highlighted row visible inside the scroller
+  createEffect(() => {
+    const index = highlighted();
+    if (index < 0) return;
+
+    listElement?.children[index]?.scrollIntoView({ block: "nearest" });
+  });
+
   // coming into the list arms the fade for the first row the pointer lands on,
   // sliding on to the others swaps their background straight away
   let freshEntry = false;
@@ -22,9 +77,8 @@ function GameList(props) {
 
       {/** biome-ignore lint/a11y/noStaticElementInteractions: <explanation> */}
       <div
-        class={`w-80 overflow-hidden transition-[max-height] duration-300 ease-out motion-reduce:duration-0 ${
-          props.loading() ? "max-h-0" : "max-h-53"
-        }`}
+        class="w-80 overflow-hidden transition-[max-height] duration-300 ease-out motion-reduce:duration-0"
+        style={{ "max-height": props.loading() ? "0px" : `${listHeight()}px` }}
         onMouseEnter={() => {
           freshEntry = true;
         }}
@@ -34,15 +88,15 @@ function GameList(props) {
           setFadingRow();
         }}
       >
-        <div class="pt-3">
-          <div class="thin-scrollbar flex max-h-50 flex-col gap-1 overflow-y-auto">
-            <For each={props.games()}>
+        <div>
+          <div ref={listElement} class="thin-scrollbar flex max-h-50 flex-col gap-1 overflow-y-auto">
+            <For each={filteredGames()}>
               {(game, index) => (
                 <div class="popup-fade-in" style={{ "animation-delay": `${Math.min(index() * 25, 400)}ms` }}>
                   <button
                     type="button"
                     class={`flex w-full cursor-pointer items-center gap-3 p-1 text-left ${
-                      hovered() === game ? "bg-card-hover" : ""
+                      hovered() === game || highlighted() === index() ? "bg-card-hover" : ""
                     } ${fadingRow() === game ? "popup-row-hover" : ""}`}
                     onMouseEnter={() => {
                       setHovered(game);
@@ -71,6 +125,39 @@ function GameList(props) {
           </div>
         </div>
       </div>
+
+      <Show when={!props.loading() && props.games().length > 0 && filteredGames().length === 0}>
+        <span class="mt-3 p-1 opacity-50">{translateText("search.no_games_found")}</span>
+      </Show>
+
+      <Show when={!props.loading() && props.games().length > 0}>
+        <input
+          ref={filterInput}
+          type="text"
+          class="input-field mt-3 h-8 w-80 px-2 py-0!"
+          placeholder={translateText("search.filter")}
+          value={filter()}
+          onInput={(e) => {
+            setFilter(e.currentTarget.value);
+            setHighlighted(-1);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              moveHighlight(e.key === "ArrowDown" ? 1 : -1);
+              return;
+            }
+
+            if (e.key === "Enter") {
+              e.preventDefault();
+
+              // no row walked to yet, so take the first match
+              const game = filteredGames()[highlighted()] ?? filteredGames()[0];
+              if (game) props.onSelect(game);
+            }
+          }}
+        />
+      </Show>
     </>
   );
 }
@@ -193,13 +280,13 @@ function SteamFrame(props) {
 
   return (
     <div class="flex w-max flex-col p-3">
-      <div class="flex w-80 items-center justify-between gap-2">
-        <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
+      <Show when={loading()}>
+        <div class="flex w-80 items-center justify-between gap-2">
+          <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
 
-        <Show when={loading()}>
           <Loading />
-        </Show>
-      </div>
+        </div>
+      </Show>
 
       <GameList
         games={steamGames}
@@ -231,13 +318,13 @@ function EpicFrame(props) {
 
   return (
     <div class="flex w-max flex-col p-3">
-      <div class="flex w-80 items-center justify-between gap-2">
-        <h2 class="h2-title opacity-80">{translateText("game.epic_locate_title")}</h2>
+      <Show when={loading()}>
+        <div class="flex w-80 items-center justify-between gap-2">
+          <h2 class="h2-title opacity-80">{translateText("game.epic_locate_title")}</h2>
 
-        <Show when={loading()}>
           <Loading />
-        </Show>
-      </div>
+        </div>
+      </Show>
 
       <GameList
         games={epicGames}
