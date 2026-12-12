@@ -1,6 +1,6 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
-import { Loading } from "@/libraries/Icons.jsx";
+import { Loading, Steam, EpicGames } from "@/libraries/Icons.jsx";
 import { getInstalledEpicGames } from "@/services/epicService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
 import { translateText } from "@/utils/translateText";
@@ -103,6 +103,17 @@ function MainFrame(props) {
         type="button"
         class="small-btn w-max"
         onClick={() => {
+          props.pickFile();
+          props.closePopup();
+        }}
+      >
+        {translateText("game.locate_file")}
+      </button>
+
+      <button
+        type="button"
+        class="small-btn w-max"
+        onClick={() => {
           props.open(() => (
             <SteamFrame
               onSelect={(game) => {
@@ -123,7 +134,10 @@ function MainFrame(props) {
           ));
         }}
       >
-        {translateText("game.locate_steam")}
+        <div class="flex flex-row gap-2">
+          <Steam />
+          {translateText("game.locate_steam")}
+        </div>
       </button>
 
       <button
@@ -150,18 +164,10 @@ function MainFrame(props) {
           ));
         }}
       >
-        {translateText("game.locate_epic")}
-      </button>
-
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          props.pickFile();
-          props.closePopup();
-        }}
-      >
-        {translateText("game.locate_file")}
+        <div class="flex flex-row gap-2">
+          <EpicGames />
+          {translateText("game.locate_epic")}
+        </div>
       </button>
     </div>
   );
