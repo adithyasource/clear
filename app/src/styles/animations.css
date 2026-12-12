@@ -68,3 +68,27 @@
     opacity: 0;
   }
 }
+
+/* floating panels and their rows, same animation the modals use */
+.popup-fade-in {
+  animation: dialogFadeIn 0.15s ease forwards;
+}
+
+.popup-fade-out {
+  animation: dialogFadeOut 0.15s ease forwards;
+}
+
+/* fades the hover background of a list row in, used for the first row entered
+   after coming into the locate game list */
+@keyframes popupRowHover {
+  from {
+    background-color: transparent;
+  }
+  to {
+    background-color: var(--color-card-hover);
+  }
+}
+
+.popup-row-hover {
+  animation: popupRowHover 0.15s ease;
+}

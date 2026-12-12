@@ -650,9 +650,7 @@ export function NewGameModal() {
                       <Show when={gameLocation().startsWith("steam://")} fallback={<EpicGames />}>
                         <Steam />
                       </Show>
-                      <span class="max-w-32 truncate">
-                        {pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}
-                      </span>
+                      <span>{pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}</span>
                     </span>
                   </Show>
                 </span>

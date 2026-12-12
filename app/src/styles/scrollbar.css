@@ -30,3 +30,16 @@
 #sideBarFolders:hover::-webkit-scrollbar-thumb {
   @apply bg-scroll-thumb-hover;
 }
+
+/* thin scrollbar, used by the locate game lists */
+.thin-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-track {
+  margin: 5px;
+}
+
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  @apply bg-scroll-thumb-hover;
+}

@@ -17,8 +17,8 @@ export function StackedPopup(props) {
   let stackedTimer;
 
   // the panels fade in and out with the same animation the modals use
-  const fadeIn = "animate-[dialogFadeIn_0.15s_ease_forwards]";
-  const fadeOut = "animate-[dialogFadeOut_0.15s_ease_forwards]";
+  const fadeIn = "popup-fade-in";
+  const fadeOut = "popup-fade-out";
 
   function open(frame) {
     clearTimeout(stackedTimer);
@@ -89,7 +89,7 @@ export function StackedPopup(props) {
         class={`pointer-events-none absolute bottom-[calc(100%+5px)] left-1/2 z-100000 flex w-0 flex-col-reverse items-center gap-2 ${props.class ?? ""}`}
       >
         <div
-          class={`panel-surface ${stackedFrame() ? "pointer-events-none" : "pointer-events-auto"} ${closing() ? fadeOut : fadeIn} transition duration-150 motion-reduce:animate-none motion-reduce:duration-0`}
+          class={`panel-surface ${stackedFrame() ? "pointer-events-none" : "pointer-events-auto"} ${closing() ? fadeOut : fadeIn} transition duration-150 motion-reduce:duration-0`}
         >
           {/* the main frame is inert while a store list is stacked on top, so its
               buttons cannot be clicked, focused or hovered */}
@@ -99,9 +99,7 @@ export function StackedPopup(props) {
         </div>
 
         <Show when={stackedFrame()}>
-          <div
-            class={`panel-surface pointer-events-auto ${closing() || stackedClosing() ? fadeOut : fadeIn} motion-reduce:animate-none`}
-          >
+          <div class={`panel-surface pointer-events-auto ${closing() || stackedClosing() ? fadeOut : fadeIn}`}>
             <Dynamic component={stackedFrame()} closeStacked={closeStacked} />
           </div>
         </Show>

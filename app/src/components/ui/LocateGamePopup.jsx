@@ -1,39 +1,77 @@
 import { createSignal, For, onMount, Show } from "solid-js";
 import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
+import { Loading } from "@/libraries/Icons.jsx";
 import { getInstalledEpicGames } from "@/services/epicService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
 import { translateText } from "@/utils/translateText";
 
-// a scrollable list of games with their logo, used by both store frames
+// the games only show up once every one of them (and its logo) is in, the
+// box grows to its height and the rows pop in one after another
 function GameList(props) {
+  const [hovered, setHovered] = createSignal();
+  const [fadingRow, setFadingRow] = createSignal();
+  // coming into the list arms the fade for the first row the pointer lands on,
+  // sliding on to the others swaps their background straight away
+  let freshEntry = false;
+
   return (
-    <div class="flex max-h-50 w-96 flex-col gap-1 overflow-y-auto">
-      <For each={props.games()}>
-        {(game) => (
-          <button
-            type="button"
-            class="flex w-full cursor-pointer items-center gap-3 p-1 text-left transition hover:bg-card-hover"
-            onClick={() => {
-              props.onSelect(game);
-            }}
-          >
-            <Show when={game.logo} fallback={<div class="h-9 w-24 shrink-0 bg-media-placeholder" />}>
-              <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
-            </Show>
-
-            <span class="truncate">{game.name}</span>
-          </button>
-        )}
-      </For>
-
-      <Show when={props.loading()}>
-        <span class="p-1 opacity-50">{translateText("common.loading")}</span>
-      </Show>
-
+    <>
       <Show when={!props.loading() && props.games().length === 0}>
-        <span class="p-1 opacity-50">{translateText(props.emptyText)}</span>
+        <span class="mt-3 p-1 opacity-50">{translateText(props.emptyText)}</span>
       </Show>
-    </div>
+
+      {/** biome-ignore lint/a11y/noStaticElementInteractions: <explanation> */}
+      <div
+        class={`w-80 overflow-hidden transition-[max-height] duration-300 ease-out motion-reduce:duration-0 ${
+          props.loading() ? "max-h-0" : "max-h-53"
+        }`}
+        onMouseEnter={() => {
+          freshEntry = true;
+        }}
+        onMouseLeave={() => {
+          freshEntry = false;
+          setHovered();
+          setFadingRow();
+        }}
+      >
+        <div class="pt-3">
+          <div class="thin-scrollbar flex max-h-50 flex-col gap-1 overflow-y-auto">
+            <For each={props.games()}>
+              {(game, index) => (
+                <div class="popup-fade-in" style={{ "animation-delay": `${Math.min(index() * 25, 400)}ms` }}>
+                  <button
+                    type="button"
+                    class={`flex w-full cursor-pointer items-center gap-3 p-1 text-left ${
+                      hovered() === game ? "bg-card-hover" : ""
+                    } ${fadingRow() === game ? "popup-row-hover" : ""}`}
+                    onMouseEnter={() => {
+                      setHovered(game);
+
+                      if (freshEntry) {
+                        freshEntry = false;
+                        setFadingRow(game);
+                        return;
+                      }
+
+                      setFadingRow();
+                    }}
+                    onClick={() => {
+                      props.onSelect(game);
+                    }}
+                  >
+                    <Show when={game.logo} fallback={<div class="h-9 w-24 shrink-0 bg-media-placeholder" />}>
+                      <img src={game.logo} alt="" class="h-9 w-24 shrink-0 object-contain!" />
+                    </Show>
+
+                    <span class="truncate">{game.name}</span>
+                  </button>
+                </div>
+              )}
+            </For>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -96,16 +134,26 @@ function SteamFrame(props) {
   const [loading, setLoading] = createSignal(true);
 
   onMount(async () => {
+    // waiting for all of them keeps the list from flickering in piece by piece
+    const games = [];
+
     await getInstalledSteamGames((game) => {
-      setSteamGames((games) => [...games, game]);
+      games.push(game);
     });
 
+    setSteamGames(games.sort((a, b) => a.name.localeCompare(b.name)));
     setLoading(false);
   });
 
   return (
-    <div class="flex w-max flex-col gap-2 p-2">
-      <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
+    <div class="flex w-max flex-col p-3">
+      <div class="flex w-80 items-center justify-between gap-2">
+        <h2 class="h2-title opacity-80">{translateText("game.steam_locate_title")}</h2>
+
+        <Show when={loading()}>
+          <Loading />
+        </Show>
+      </div>
 
       <GameList
         games={steamGames}
@@ -124,16 +172,26 @@ function EpicFrame(props) {
   const [loading, setLoading] = createSignal(true);
 
   onMount(async () => {
+    // waiting for all of them keeps the list from flickering in piece by piece
+    const games = [];
+
     await getInstalledEpicGames((game) => {
-      setEpicGames((games) => [...games, game]);
+      games.push(game);
     });
 
+    setEpicGames(games.sort((a, b) => a.name.localeCompare(b.name)));
     setLoading(false);
   });
 
   return (
-    <div class="flex w-max flex-col gap-2 p-2">
-      <h2 class="h2-title opacity-80">{translateText("game.epic_locate_title")}</h2>
+    <div class="flex w-max flex-col p-3">
+      <div class="flex w-80 items-center justify-between gap-2">
+        <h2 class="h2-title opacity-80">{translateText("game.epic_locate_title")}</h2>
+
+        <Show when={loading()}>
+          <Loading />
+        </Show>
+      </div>
 
       <GameList
         games={epicGames}
