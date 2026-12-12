@@ -3,18 +3,62 @@
 import { createSignal, onCleanup, onMount, Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
+// how long the panels take to fade out before the caller drops the popup
+const EXIT_MS = 150;
+
 // a floating panel that can stack a second panel on top of itself.
 // `main` is a component that gets `open` (hand it the component to stack on top)
-// `close`, everything inside either of them is up to the caller.
+// and `closePopup`, everything inside either of them is up to the caller.
 export function StackedPopup(props) {
   const [stackedFrame, setStackedFrame] = createSignal(null);
+  const [closing, setClosing] = createSignal(false);
+  const [stackedClosing, setStackedClosing] = createSignal(false);
+  let closeTimer;
+  let stackedTimer;
+
+  // the panels fade in and out with the same animation the modals use
+  const fadeIn = "animate-[dialogFadeIn_0.15s_ease_forwards]";
+  const fadeOut = "animate-[dialogFadeOut_0.15s_ease_forwards]";
 
   function open(frame) {
+    clearTimeout(stackedTimer);
+    setStackedClosing(false);
     setStackedFrame(() => frame);
   }
 
-  function close() {
-    setStackedFrame(null);
+  // fades the stacked frame out before dropping it
+  function closeStacked() {
+    if (!stackedFrame() || stackedClosing()) return;
+
+    setStackedClosing(true);
+
+    stackedTimer = setTimeout(() => {
+      setStackedFrame(null);
+      setStackedClosing(false);
+    }, EXIT_MS);
+  }
+
+  // fades everything out first, then lets the caller unmount the popup
+  function closePopup() {
+    if (closing()) return;
+
+    setClosing(true);
+
+    closeTimer = setTimeout(() => {
+      setClosing(false);
+      setStackedClosing(false);
+      setStackedFrame(null);
+      props.onClose();
+    }, EXIT_MS);
+  }
+
+  // dropping one level at a time, the stacked frame goes before the popup itself
+  function dismiss() {
+    if (stackedFrame()) {
+      closeStacked();
+    } else {
+      closePopup();
+    }
   }
 
   onMount(() => {
@@ -23,45 +67,42 @@ export function StackedPopup(props) {
 
       // escape should only drop the popup, not the whole modal behind it
       e.stopPropagation();
-
-      if (stackedFrame()) {
-        close();
-      } else {
-        props.onClose();
-      }
+      dismiss();
     }
 
     document.addEventListener("keydown", handler, true);
 
     onCleanup(() => {
       document.removeEventListener("keydown", handler, true);
+      clearTimeout(closeTimer);
+      clearTimeout(stackedTimer);
     });
   });
 
   return (
     <>
-      {/* <div class="fixed inset-0 z-999999" onClick={props.onClose} onContextMenu={props.onClose} */}
+      {/* click catcher, under the frames (z-100000) so a click anywhere else dismisses one level */}
+      <div class="fixed inset-0 z-99999" onClick={dismiss} onContextMenu={dismiss} />
 
       {/* frames go bottom to top, the main frame stays visible under the stacked one */}
       <div
-        class={`absolute bottom-[calc(100%+10px)] left-1/2 z-100000 flex -translate-x-1/2 flex-col-reverse items-center gap-2 ${props.class ?? ""}`}
+        class={`pointer-events-none absolute bottom-[calc(100%+5px)] left-1/2 z-100000 flex w-0 flex-col-reverse items-center gap-2 ${props.class ?? ""}`}
       >
-        <div class="relative">
-          <div class="panel-surface transition duration-150 motion-reduce:duration-0">
-            <div class={`${stackedFrame() ? "opacity-50" : ""}`}>
-              <Dynamic component={props.main} open={open} />
-            </div>
+        <div
+          class={`panel-surface ${stackedFrame() ? "pointer-events-none" : "pointer-events-auto"} ${closing() ? fadeOut : fadeIn} transition duration-150 motion-reduce:animate-none motion-reduce:duration-0`}
+        >
+          {/* the main frame is inert while a store list is stacked on top, so its
+              buttons cannot be clicked, focused or hovered */}
+          <div class={stackedFrame() ? "pointer-events-none opacity-50" : ""} inert={stackedFrame()}>
+            <Dynamic component={props.main} open={open} closePopup={closePopup} />
           </div>
-
-          {/* while something is stacked on top, a click anywhere on the main frame drops it */}
-          <Show when={stackedFrame()}>
-            <div class="absolute inset-0 cursor-pointer" onClick={close} />
-          </Show>
         </div>
 
         <Show when={stackedFrame()}>
-          <div class="panel-surface">
-            <Dynamic component={stackedFrame()} close={close} />
+          <div
+            class={`panel-surface pointer-events-auto ${closing() || stackedClosing() ? fadeOut : fadeIn} motion-reduce:animate-none`}
+          >
+            <Dynamic component={stackedFrame()} closeStacked={closeStacked} />
           </div>
         </Show>
       </div>

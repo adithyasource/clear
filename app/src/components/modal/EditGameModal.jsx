@@ -735,19 +735,23 @@ export function EditGameModal() {
                 }}
                 class="btn w-max"
               >
-                <Show
-                  when={gameLocation()?.includes("://")}
-                  fallback={!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
+                <span
+                  class={`transition-opacity duration-150 motion-reduce:duration-0 ${showLocatePopup() ? "opacity-70" : ""}`}
                 >
-                  <span class="flex w-max items-center gap-2">
-                    <Show when={gameLocation().startsWith("steam://")} fallback={<EpicGames />}>
-                      <Steam />
-                    </Show>
-                    <span class="max-w-32 truncate">
-                      {pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}
+                  <Show
+                    when={gameLocation()?.includes("://")}
+                    fallback={!gameLocation() ? translateText("game.locate") : getExecutableFileName(gameLocation())}
+                  >
+                    <span class="flex w-max items-center gap-2">
+                      <Show when={gameLocation().startsWith("steam://")} fallback={<EpicGames />}>
+                        <Steam />
+                      </Show>
+                      <span class="max-w-32 truncate">
+                        {pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}
+                      </span>
                     </span>
-                  </span>
-                </Show>
+                  </Show>
+                </span>
               </button>
 
               <Show when={showLocatePopup()}>
@@ -756,13 +760,11 @@ export function EditGameModal() {
                     setShowLocatePopup(false);
                   }}
                   onPickFile={() => {
-                    setShowLocatePopup(false);
                     setPickedSteamGame(undefined);
                     setPickedEpicGame(undefined);
                     selectGameLocation(setGameLocation);
                   }}
                   onPickSteamGame={(game) => {
-                    setShowLocatePopup(false);
                     setGameLocation(`steam://rungameid/${game.steamId}`);
 
                     // the picked name is only used for the locate button, the name field stays untouched
@@ -770,7 +772,6 @@ export function EditGameModal() {
                     setPickedEpicGame(undefined);
                   }}
                   onPickEpicGame={(game) => {
-                    setShowLocatePopup(false);
                     setGameLocation(game.launchUri);
 
                     // same as steam, the epic launcher uri is the whole game location

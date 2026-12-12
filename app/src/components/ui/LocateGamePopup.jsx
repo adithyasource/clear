@@ -45,7 +45,14 @@ function MainFrame(props) {
         type="button"
         class="small-btn w-max"
         onClick={() => {
-          props.open(() => <SteamFrame onSelect={props.onPickSteamGame} />);
+          props.open(() => (
+            <SteamFrame
+              onSelect={(game) => {
+                props.onPickSteamGame(game);
+                props.closePopup();
+              }}
+            />
+          ));
         }}
       >
         {translateText("game.locate_steam")}
@@ -55,13 +62,27 @@ function MainFrame(props) {
         type="button"
         class="small-btn w-max"
         onClick={() => {
-          props.open(() => <EpicFrame onSelect={props.onPickEpicGame} />);
+          props.open(() => (
+            <EpicFrame
+              onSelect={(game) => {
+                props.onPickEpicGame(game);
+                props.closePopup();
+              }}
+            />
+          ));
         }}
       >
         {translateText("game.locate_epic")}
       </button>
 
-      <button type="button" class="small-btn w-max" onClick={props.pickFile}>
+      <button
+        type="button"
+        class="small-btn w-max"
+        onClick={() => {
+          props.pickFile();
+          props.closePopup();
+        }}
+      >
         {translateText("game.locate_file")}
       </button>
     </div>
@@ -130,6 +151,7 @@ export function LocateGamePopup(props) {
       main={(frameProps) => (
         <MainFrame
           open={frameProps.open}
+          closePopup={frameProps.closePopup}
           pickFile={props.onPickFile}
           onPickSteamGame={props.onPickSteamGame}
           onPickEpicGame={props.onPickEpicGame}
