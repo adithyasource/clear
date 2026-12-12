@@ -1,7 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { produce } from "solid-js/store";
-import { gameAssetResults } from "@/data/api/sgdbAssets";
+import { gameAssetResults, gameSearchResults, steamGameSearchResults } from "@/data/api/sgdbAssets";
 import { copyImageIntoBin, downloadImageIntoBin } from "@/data/storage/imageStroage";
 import { pickExecutable, pickImage } from "@/data/system/locateDialog";
 import { checkGameFile } from "@/services/gameFileService.js";
@@ -228,6 +228,35 @@ export async function fetchGameAssets({ gameId, setters }) {
     return { warning };
   } catch (err) {
     await logError("gameService.fetchGameAssets", err);
+    throw new Error(getErrorMessage(err), { cause: err });
+  }
+}
+
+// fills the asset slots of a game located through steam or epic, the images are
+// left as remote selections so they can still be changed like any other asset
+export async function autofillGameAssets({ steamId, name, setters }) {
+  try {
+    let gameId;
+
+    if (steamId) {
+      const gameData = await steamGameSearchResults(steamId);
+      gameId = gameData?.data?.id;
+    } else {
+      // epic only gives us the title, so the match comes from the name search
+      const results = await gameSearchResults(name);
+      const match = results.find((result) => result.name?.toLowerCase() === name?.toLowerCase()) ?? results[0];
+      gameId = match?.id;
+    }
+
+    if (!gameId) {
+      throw new Error(translateText("error.game_not_found"));
+    }
+
+    const { warning } = await fetchGameAssets({ gameId, setters });
+
+    return { warning };
+  } catch (err) {
+    await logError("gameService.autofillGameAssets", err);
     throw new Error(getErrorMessage(err), { cause: err });
   }
 }

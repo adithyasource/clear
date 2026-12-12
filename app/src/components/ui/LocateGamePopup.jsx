@@ -75,6 +75,26 @@ function GameList(props) {
   );
 }
 
+// asked right after a steam / epic game is picked, the assets can be filled in
+// from steamgriddb and stay editable in the modal afterwards
+function AutofillFrame(props) {
+  return (
+    <div class="flex w-max flex-col gap-3 p-3">
+      <h2 class="h2-title opacity-80">{translateText("game.autofill_assets")}</h2>
+
+      <div class="flex items-center justify-end gap-2">
+        <button type="button" class="small-btn" onClick={() => props.onAnswer(false)}>
+          {translateText("common.no")}
+        </button>
+
+        <button type="button" class="small-btn" onClick={() => props.onAnswer(true)}>
+          {translateText("common.yes")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // the first frame of the popup, the ways a game can be located
 function MainFrame(props) {
   return (
@@ -86,8 +106,18 @@ function MainFrame(props) {
           props.open(() => (
             <SteamFrame
               onSelect={(game) => {
-                props.onPickSteamGame(game);
-                props.closePopup();
+                props.open(() => (
+                  <AutofillFrame
+                    onAnswer={(autofill) => {
+                      // committing here keeps the locate button (and the popup
+                      // anchored to it) from resizing while the question is up
+                      props.onPickSteamGame(game);
+
+                      if (autofill) props.onAutofill(game);
+                      props.closePopup();
+                    }}
+                  />
+                ));
               }}
             />
           ));
@@ -103,8 +133,18 @@ function MainFrame(props) {
           props.open(() => (
             <EpicFrame
               onSelect={(game) => {
-                props.onPickEpicGame(game);
-                props.closePopup();
+                props.open(() => (
+                  <AutofillFrame
+                    onAnswer={(autofill) => {
+                      // committing here keeps the locate button (and the popup
+                      // anchored to it) from resizing while the question is up
+                      props.onPickEpicGame(game);
+
+                      if (autofill) props.onAutofill(game);
+                      props.closePopup();
+                    }}
+                  />
+                ));
               }}
             />
           ));
@@ -213,6 +253,7 @@ export function LocateGamePopup(props) {
           pickFile={props.onPickFile}
           onPickSteamGame={props.onPickSteamGame}
           onPickEpicGame={props.onPickEpicGame}
+          onAutofill={props.onAutofill}
         />
       )}
       onClose={props.onClose}

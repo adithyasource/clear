@@ -9,6 +9,7 @@ import { getImagePath } from "@/data/storage/imageStroage";
 import { ChevronArrow, Close, EpicGames, SaveDisk, Steam, TrashDelete } from "@/libraries/Icons.jsx";
 import { deleteGame, updateGame } from "@/services/gameService";
 import {
+  autofillGameAssets,
   changeImageRemoteLocationIndex,
   fetchGameAssets,
   selectGameLocation,
@@ -765,8 +766,11 @@ export function EditGameModal() {
                   onPickSteamGame={(game) => {
                     setGameLocation(`steam://rungameid/${game.steamId}`);
 
-                    // the picked name is only used for the locate button, the name field stays untouched
+                    // the picked name is used for the locate button, the name field only
+                    // gets it when nothing was typed in yet
                     setPickedSteamGame(game);
+
+                    if (!gameName()) setGameName(game.name);
                     setPickedEpicGame(undefined);
                   }}
                   onPickEpicGame={(game) => {
@@ -774,7 +778,22 @@ export function EditGameModal() {
 
                     // same as steam, the epic launcher uri is the whole game location
                     setPickedEpicGame(game);
+
+                    if (!gameName()) setGameName(game.name);
                     setPickedSteamGame(undefined);
+                  }}
+                  onAutofill={async (game) => {
+                    try {
+                      const { warning } = await autofillGameAssets({
+                        steamId: game.steamId,
+                        name: game.name,
+                        setters: { grid: setGridImage, hero: setHeroImage, logo: setLogoImage, icon: setIconImage },
+                      });
+
+                      if (warning) triggerToast(warning);
+                    } catch (e) {
+                      triggerToast(e.message);
+                    }
                   }}
                 />
               </Show>
