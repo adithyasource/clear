@@ -42,7 +42,6 @@ export function NewGameModal() {
   const [pickedEpicGame, setPickedEpicGame] = createSignal();
 
   const [hoveredAsset, setHoveredAsset] = createSignal(null);
-  const [hoveringLocate, setHoveringLocate] = createSignal(false);
 
   // opens the folder holding the executable, launcher games (steam / epic) get launched instead
   function openGameLocation() {
@@ -630,12 +629,6 @@ export function NewGameModal() {
                   setShowLocatePopup((x) => !x);
                 }}
                 onContextMenu={handleLocateContextMenu}
-                onMouseEnter={() => {
-                  setHoveringLocate(true);
-                }}
-                onMouseLeave={() => {
-                  setHoveringLocate(false);
-                }}
                 onAuxClick={(e) => {
                   e.preventDefault();
                   if (e.button === 1) openGameLocation();
@@ -652,7 +645,9 @@ export function NewGameModal() {
                     <Show when={gameLocation().startsWith("steam://")} fallback={<EpicGames />}>
                       <Steam />
                     </Show>
-                    <span class="max-w-32 truncate">{pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}</span>
+                    <span class="max-w-32 truncate">
+                      {pickedSteamGame()?.name ?? pickedEpicGame()?.name ?? gameName()}
+                    </span>
                   </span>
                 </Show>
               </button>
@@ -695,11 +690,7 @@ export function NewGameModal() {
         <Show when={searchResults()}>
           <span class="opacity-80">{translateText("game.select_official_name")}</span>
         </Show>
-        <span
-          class={`ml-auto transition-opacity duration-150 motion-reduce:duration-0 ${hoveredAsset() || hoveringLocate() ? "opacity-30" : "opacity-0"}`}
-        >
-          {translateText("game.right_click_options")}
-        </span>
+        <span class="ml-auto opacity-50">{translateText("game.right_click_options")}</span>
       </div>
 
       <Show when={searchResults()}>
