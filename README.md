@@ -3,7 +3,7 @@
 <table>
     <tbody>
         <tr>
-            <td><a href="https://github.com/adithyasource/clear/releases/tag/1.1.1">download</a></td>
+            <td><a href="https://github.com/adithyasource/clear/releases/tag/1.1.2">download</a></td>
             <td><a href="https://clear.adithya.zip/" target="_blank">> product page</a></td>
         </tr>
     </tbody>

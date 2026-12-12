@@ -65,7 +65,7 @@ jobs:
           projectPath: app
           tagName: __VERSION__
           releaseName: clear v__VERSION__
-          releaseBody: 1.1.0 re-release version.
+          releaseBody: 1.1.2 release.
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

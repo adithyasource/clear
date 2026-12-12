@@ -24,7 +24,7 @@ app.get("/", (c) => {
   return c.json({ name: "clear api", versions: ["v1", "v2"] });
 });
 
-app.get("/latest-client-version", (c) => c.json({ version: "1.1.1" }));
+app.get("/latest-client-version", (c) => c.json({ version: "1.1.2" }));
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 app.get("/games/search/:name", async (c) => {
