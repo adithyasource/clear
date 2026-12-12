@@ -2,12 +2,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { produce } from "solid-js/store";
 import { epicGameLogo, gameAssetResults, gameSearchResults } from "../data/api/sgdbAssets";
 import { downloadImageIntoBin } from "../data/storage/imageStroage";
-import { setTotalEpicGames, setTotalImportedEpicGames } from "../stores/epicStore";
 import { setLibraryData } from "../stores/libraryStore";
 import { advanceProgress, startProgress } from "../stores/progressStore";
 import { getErrorMessage, logError } from "../utils/errorHandling";
 import { generateId } from "../utils/generateId";
 import { writeUpdateData } from "./libraryService";
+
+// grid, hero, logo and icon are downloaded for every imported game
+const assetTypes = ["grid", "hero", "logo", "icon"];
 
 async function safeDownload(type, arr) {
   try {
@@ -59,27 +61,32 @@ export async function importEpicGames() {
   try {
     const epicGames = await invoke("read_epic_games");
 
-    setTotalEpicGames(epicGames.length);
-    startProgress(epicGames.length);
+    // one step for the lookup and one per asset, so the bar moves per download
+    const stepsPerGame = 1 + assetTypes.length;
+    startProgress(epicGames.length * stepsPerGame);
 
     const newGames = {};
     const allGameIds = [];
 
-    let processed = 0;
-
     for (const epicGame of epicGames) {
+      let stepsDone = 0;
+
+      const step = () => {
+        stepsDone++;
+        advanceProgress();
+      };
+
       try {
         const sgdbGame = await findSgdbGame(epicGame.name);
+        step();
+
         if (!sgdbGame) continue;
 
         const { images } = await gameAssetResults(sgdbGame.id);
 
-        const [grid, hero, logo, icon] = await Promise.all([
-          safeDownload("grid", images.grids),
-          safeDownload("hero", images.heroes),
-          safeDownload("logo", images.logos),
-          safeDownload("icon", images.icons),
-        ]);
+        const [grid, hero, logo, icon] = await Promise.all(
+          assetTypes.map((type) => safeDownload(type, images[`${type}s`]).then((file) => (step(), file))),
+        );
 
         const gameId = generateId();
 
@@ -97,9 +104,8 @@ export async function importEpicGames() {
       } catch (err) {
         await logError(`epicService.importEpicGames.import.${epicGame.appName}`, err);
       } finally {
-        processed++;
-        setTotalImportedEpicGames(processed);
-        advanceProgress();
+        // skipped games still use up their steps so the bar always reaches 100%
+        while (stepsDone < stepsPerGame) step();
       }
     }
 
@@ -125,8 +131,5 @@ export async function importEpicGames() {
     throw new Error(`epic import failed: ${getErrorMessage(err)}`, {
       cause: err,
     });
-  } finally {
-    setTotalImportedEpicGames(0);
-    setTotalEpicGames(0);
   }
 }

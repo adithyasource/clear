@@ -4,10 +4,12 @@ import { gameAssetResults, steamGameLogo, steamGameSearchResults } from "../data
 import { downloadImageIntoBin } from "../data/storage/imageStroage";
 import { setLibraryData } from "../stores/libraryStore";
 import { advanceProgress, startProgress } from "../stores/progressStore";
-import { setTotalImportedSteamGames, setTotalSteamGames } from "../stores/steamStore";
 import { getErrorMessage, logError } from "../utils/errorHandling";
 import { generateId } from "../utils/generateId";
 import { writeUpdateData } from "./libraryService";
+
+// grid, hero, logo and icon are downloaded for every imported game
+const assetTypes = ["grid", "hero", "logo", "icon"];
 
 async function safeDownload(type, arr) {
   try {
@@ -54,17 +56,25 @@ export async function importSteamGames() {
     // ignoring steam common redist from installing
     steamGameIds = steamGameIds.filter((x) => x !== 228980);
 
-    setTotalSteamGames(steamGameIds.length);
-    startProgress(steamGameIds.length);
+    // one step for the lookup and one per asset, so the bar moves per download
+    const stepsPerGame = 1 + assetTypes.length;
+    startProgress(steamGameIds.length * stepsPerGame);
 
     const newGames = {};
     const allGameIds = [];
 
-    let processed = 0;
-
     for (const steamId of steamGameIds) {
+      let stepsDone = 0;
+
+      const step = () => {
+        stepsDone++;
+        advanceProgress();
+      };
+
       try {
         const gameData = await steamGameSearchResults(steamId);
+        step();
+
         if (!gameData?.success) continue;
 
         const { id: sgdbId, name } = gameData.data;
@@ -73,12 +83,9 @@ export async function importSteamGames() {
 
         console.log(images);
 
-        const [grid, hero, logo, icon] = await Promise.all([
-          safeDownload("grid", images.grids),
-          safeDownload("hero", images.heroes),
-          safeDownload("logo", images.logos),
-          safeDownload("icon", images.icons),
-        ]);
+        const [grid, hero, logo, icon] = await Promise.all(
+          assetTypes.map((type) => safeDownload(type, images[`${type}s`]).then((file) => (step(), file))),
+        );
 
         const gameId = generateId();
 
@@ -97,9 +104,8 @@ export async function importSteamGames() {
       } catch (err) {
         await logError(`steamService.importSteamGames.import.${steamId}`, err);
       } finally {
-        processed++;
-        setTotalImportedSteamGames(processed);
-        advanceProgress();
+        // skipped games still use up their steps so the bar always reaches 100%
+        while (stepsDone < stepsPerGame) step();
       }
     }
 
@@ -125,8 +131,5 @@ export async function importSteamGames() {
     throw new Error(`steam import failed: ${getErrorMessage(err)}`, {
       cause: err,
     });
-  } finally {
-    setTotalImportedSteamGames(0);
-    setTotalSteamGames(0);
   }
 }
