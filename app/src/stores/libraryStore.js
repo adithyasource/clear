@@ -4,6 +4,7 @@ const [libraryData, setLibraryData] = createStore({
   // default values
   games: {},
   folders: [],
+  emulators: [],
   notepad: "",
   userSettings: {
     roundedBorders: true,

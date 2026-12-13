@@ -1,7 +1,6 @@
-import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { convertFileSrc } from "@tauri-apps/api/core";
-import { StackedPopup } from "@/components/ui/StackedPopup.jsx";
-import { Loading, Steam, EpicGames } from "@/libraries/Icons.jsx";
+import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { EpicGames, Loading, Steam } from "@/libraries/Icons.jsx";
 import { getInstalledEpicGames } from "@/services/epicService.js";
 import { disableKeyboardMode } from "@/services/keyboardService.js";
 import { getInstalledSteamGames } from "@/services/steamService.js";
@@ -198,111 +197,6 @@ function AutofillFrame(props) {
   );
 }
 
-// the first frame of the popup, the ways a game can be located
-function MainFrame(props) {
-  return (
-    <div class="flex w-max flex-col gap-2 p-2">
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          props.pickFile();
-          props.closePopup();
-        }}
-      >
-        {translateText("game.locate_file")}
-      </button>
-
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          props.open(() => (
-            <SystemProgramsFrame
-              onSelect={(program) => {
-                props.open(() => (
-                  <AutofillFrame
-                    onAnswer={(autofill) => {
-                      // committing here keeps the locate button (and the popup
-                      // anchored to it) from resizing while the question is up
-                      props.onPickProgram(program);
-
-                      if (autofill) props.onAutofill(program);
-                      props.closePopup();
-                    }}
-                  />
-                ));
-              }}
-            />
-          ));
-        }}
-      >
-        {translateText("game.locate_system_programs")}
-      </button>
-
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          props.open(() => (
-            <SteamFrame
-              onSelect={(game) => {
-                props.open(() => (
-                  <AutofillFrame
-                    onAnswer={(autofill) => {
-                      // committing here keeps the locate button (and the popup
-                      // anchored to it) from resizing while the question is up
-                      props.onPickSteamGame(game);
-
-                      if (autofill) props.onAutofill(game);
-                      props.closePopup();
-                    }}
-                  />
-                ));
-              }}
-            />
-          ));
-        }}
-      >
-        <div class="flex flex-row gap-2">
-          <Steam />
-          {translateText("game.locate_steam")}
-        </div>
-      </button>
-
-      <button
-        type="button"
-        class="small-btn w-max"
-        onClick={() => {
-          props.open(() => (
-            <EpicFrame
-              onSelect={(game) => {
-                props.open(() => (
-                  <AutofillFrame
-                    onAnswer={(autofill) => {
-                      // committing here keeps the locate button (and the popup
-                      // anchored to it) from resizing while the question is up
-                      props.onPickEpicGame(game);
-
-                      if (autofill) props.onAutofill(game);
-                      props.closePopup();
-                    }}
-                  />
-                ));
-              }}
-            />
-          ));
-        }}
-      >
-        <div class="flex flex-row gap-2">
-          <EpicGames />
-          {translateText("game.locate_epic")}
-        </div>
-      </button>
-    </div>
-  );
-}
-
 // the frame that opens on top of the main frame, lists the steam games the
 // user already has installed so one of them can be picked directly
 function SteamFrame(props) {
@@ -415,21 +309,137 @@ function EpicFrame(props) {
   );
 }
 
+const EXIT_MS = 150;
+
 export function LocateGamePopup(props) {
+  const [frame, setFrame] = createSignal(null); // "steam" | "epic" | "programs" | "autofill"
+  const [picked, setPicked] = createSignal(null); // { type, game } waiting on the autofill answer
+  const [closing, setClosing] = createSignal(false);
+  const [frameClosing, setFrameClosing] = createSignal(false);
+
+  function closeFrame() {
+    if (!frame() || frameClosing()) return;
+
+    setFrameClosing(true);
+
+    setTimeout(() => {
+      setFrame(null);
+      setFrameClosing(false);
+    }, EXIT_MS);
+  }
+
+  function closePopup() {
+    if (closing()) return;
+
+    setClosing(true);
+
+    setTimeout(() => {
+      setClosing(false);
+      props.onClose();
+    }, EXIT_MS);
+  }
+
+  function dismiss() {
+    if (frame()) closeFrame();
+    else closePopup();
+  }
+
+  function pick(type, game) {
+    setPicked({ type, game });
+    setFrame("autofill");
+  }
+
+  function commitPick(autofill) {
+    const { type, game } = picked();
+
+    if (type === "steam") props.onPickSteamGame(game);
+    if (type === "epic") props.onPickEpicGame(game);
+    if (type === "programs") props.onPickProgram(game);
+
+    if (autofill) props.onAutofill(game);
+
+    closePopup();
+  }
+
+  onMount(() => {
+    function onKeyDown(e) {
+      if (e.key !== "Escape") return;
+
+      e.stopPropagation();
+      dismiss();
+    }
+
+    document.addEventListener("keydown", onKeyDown, true);
+    onCleanup(() => document.removeEventListener("keydown", onKeyDown, true));
+  });
+
   return (
-    <StackedPopup
-      main={(frameProps) => (
-        <MainFrame
-          open={frameProps.open}
-          closePopup={frameProps.closePopup}
-          pickFile={props.onPickFile}
-          onPickSteamGame={props.onPickSteamGame}
-          onPickEpicGame={props.onPickEpicGame}
-          onPickProgram={props.onPickProgram}
-          onAutofill={props.onAutofill}
-        />
-      )}
-      onClose={props.onClose}
-    />
+    <>
+      <div class="fixed inset-0 z-99999" onClick={dismiss} onContextMenu={dismiss} />
+
+      <div class="absolute bottom-[calc(100%+5px)] left-1/2 z-100000 flex w-0 -translate-x-1/2 flex-col-reverse items-center gap-2">
+        <div
+          class={`panel-surface ${frame() ? "pointer-events-none opacity-50" : "pointer-events-auto"} ${
+            closing() ? "popup-fade-out" : "popup-fade-in"
+          } transition duration-150`}
+          inert={frame()}
+        >
+          <div class="flex w-max flex-col gap-2 p-2">
+            <button
+              type="button"
+              class="small-btn w-max"
+              onClick={() => {
+                props.onPickFile();
+                closePopup();
+              }}
+            >
+              {translateText("game.locate_file")}
+            </button>
+
+            <button type="button" class="small-btn w-max" onClick={() => setFrame("programs")}>
+              {translateText("game.locate_system_programs")}
+            </button>
+
+            <button type="button" class="small-btn w-max" onClick={() => setFrame("steam")}>
+              <div class="flex flex-row gap-2">
+                <Steam />
+                {translateText("game.locate_steam")}
+              </div>
+            </button>
+
+            <button type="button" class="small-btn w-max" onClick={() => setFrame("epic")}>
+              <div class="flex flex-row gap-2">
+                <EpicGames />
+                {translateText("game.locate_epic")}
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <Show when={frame()}>
+          <div
+            class={`panel-surface pointer-events-auto ${
+              closing() || frameClosing() ? "popup-fade-out" : "popup-fade-in"
+            }`}
+          >
+            <Show when={frame() === "steam"}>
+              <SteamFrame onSelect={(game) => pick("steam", game)} />
+            </Show>
+
+            <Show when={frame() === "epic"}>
+              <EpicFrame onSelect={(game) => pick("epic", game)} />
+            </Show>
+
+            <Show when={frame() === "programs"}>
+              <SystemProgramsFrame onSelect={(program) => pick("programs", program)} />
+            </Show>
+
+            <Show when={frame() === "autofill"}>
+              <AutofillFrame onAnswer={commitPick} />
+            </Show>
+          </div>
+        </Show>
+      </div>
+    </>
   );
 }

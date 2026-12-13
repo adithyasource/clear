@@ -17,6 +17,7 @@ const defaultData = {
   dataVersion: DATA_VERSION,
   games: {},
   folders: [],
+  emulators: [],
   notepad: "",
   userSettings: {
     roundedBorders: true,
@@ -173,12 +174,22 @@ function normalizeV2Data(data) {
       }))
     : [];
 
+  const emulators = Array.isArray(data.emulators)
+    ? data.emulators.map((emulator) => ({
+        id: emulator?.id || generateId(),
+        name: emulator?.name || "",
+        logo: emulator?.logo ?? null,
+        location: emulator?.location ?? "",
+      }))
+    : [];
+
   return {
     ...defaultData,
     ...data,
     dataVersion: DATA_VERSION,
     games,
     folders,
+    emulators,
     notepad: data.notepad ?? defaultData.notepad,
     userSettings: {
       ...defaultData.userSettings,

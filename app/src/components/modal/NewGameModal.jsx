@@ -3,6 +3,7 @@ import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { createEffect, createSignal, For, Match, onCleanup, onMount, Show, Switch } from "solid-js";
 import { LoadingTextAndIcon } from "@/components/modal/Loading";
 import { LocateGamePopup } from "@/components/ui/LocateGamePopup.jsx";
+import { RomOptionsPopup } from "@/components/ui/RomOptionsPopup.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { gameSearchResults } from "@/data/api/sgdbAssets.js";
 import { ChevronArrow, Close, EpicGames, SaveDisk, Steam } from "@/libraries/Icons.jsx";
@@ -41,6 +42,8 @@ export function NewGameModal() {
   const [showLocatePopup, setShowLocatePopup] = createSignal(false);
   const [pickedSteamGame, setPickedSteamGame] = createSignal();
   const [pickedEpicGame, setPickedEpicGame] = createSignal();
+
+  const [showRomOptionsPopup, setShowRomOptionsPopup] = createSignal(false);
 
   const [hoveredAsset, setHoveredAsset] = createSignal(null);
 
@@ -226,20 +229,6 @@ export function NewGameModal() {
           <h1 class="title">{translateText("game.add_new")}</h1>
         </div>
         <div class="flex items-center gap-4">
-          <button
-            type="button"
-            class="cursor-pointer"
-            onClick={() => {
-              setFavourite((x) => !x);
-            }}
-          >
-            <Show when={favourite()} fallback={<div class="w-max!">{translateText("common.favourite")}</div>}>
-              <div class="relative">
-                <div class="w-max!">{translateText("common.favourite")}</div>
-                <div class="absolute inset-0 w-max! opacity-70 blur-[5px]">{translateText("common.favourite")}</div>
-              </div>
-            </Show>
-          </button>
           <button
             type="button"
             onClick={async () => {
@@ -630,10 +619,6 @@ export function NewGameModal() {
                   setShowLocatePopup((x) => !x);
                 }}
                 onContextMenu={handleLocateContextMenu}
-                onAuxClick={(e) => {
-                  e.preventDefault();
-                  if (e.button === 1) openGameLocation();
-                }}
                 class="btn mt-0! w-max"
               >
                 <span
@@ -713,12 +698,14 @@ export function NewGameModal() {
         </div>
       </div>
 
+      {/*
       <div class="flex w-336 justify-between max-large:w-244">
         <Show when={searchResults()}>
           <span class="opacity-80">{translateText("game.select_official_name")}</span>
         </Show>
         <span class="ml-auto opacity-50">{translateText("game.right_click_options")}</span>
       </div>
+      */}
 
       <Show when={searchResults()}>
         <div class="gameInput glass-input flex h-12 w-full gap-2 px-2">
@@ -784,6 +771,53 @@ export function NewGameModal() {
           </button>
         </div>
       </Show>
+
+      <div class="mt-5 flex flex-row gap-10">
+        <button
+          type="button"
+          class="cursor-pointer"
+          onClick={() => {
+            setFavourite((x) => !x);
+          }}
+        >
+          <Show when={favourite()} fallback={<div class="w-max!">{translateText("common.favourite")}</div>}>
+            <div class="relative">
+              <div class="w-max!">{translateText("common.favourite")}</div>
+              <div class="absolute inset-0 w-max! opacity-70 blur-[5px]">{translateText("common.favourite")}</div>
+            </div>
+          </Show>
+        </button>
+
+        <div class="relative">
+          <button
+            type="button"
+            class="cursor-pointer"
+            onClick={() => {
+              setShowRomOptionsPopup((x) => !x);
+            }}
+          >
+            rom
+          </button>
+
+          <Show when={showRomOptionsPopup()}>
+            <RomOptionsPopup
+              onClose={() => {
+                setShowRomOptionsPopup(false);
+              }}
+            />
+          </Show>
+        </div>
+
+        <button
+          type="button"
+          class="cursor-pointer"
+          onClick={() => {
+            // setFavourite((x) => !x);
+          }}
+        >
+          dlc
+        </button>
+      </div>
     </div>
   );
 }

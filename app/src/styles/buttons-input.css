@@ -67,6 +67,12 @@ button:active {
   @apply p-3 transition hover:bg-card-hover;
 }
 
+.small-input-field {
+  background-color: var(--card);
+  color: var(--foreground);
+  @apply p-3 transition hover:bg-card-hover h-8;
+}
+
 input {
   transition: 0.2s;
 }
