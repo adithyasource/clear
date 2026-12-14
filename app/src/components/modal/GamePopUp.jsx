@@ -1,7 +1,8 @@
-import { createEffect, createResource, onCleanup, Show } from "solid-js";
+/** biome-ignore-all lint/a11y/noStaticElementInteractions: hover zone */
+import { createEffect, createResource, createSignal, onCleanup, onMount, Show } from "solid-js";
 import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { Close, Play, Settings, Clock } from "@/libraries/Icons.jsx";
+import { Clock, Close, Play, Settings } from "@/libraries/Icons.jsx";
 import { openGame } from "@/services/gameService.js";
 import {
   formatHours,
@@ -30,6 +31,64 @@ export function GamePopUpModal() {
   const game = () => libraryData.games[selectedGame()];
   let heroImageTarget;
   let logoImageTarget;
+  let heroBox;
+  let deadzoneEl;
+
+  // the bottom stats bar only fades in while the pointer is in the wedge below
+  // the line from the screen centre through the hero's bottom corners
+  const [showStats, setShowStats] = createSignal(false);
+  const [zoneClip, setZoneClip] = createSignal("");
+
+  const updateZoneClip = () => {
+    const rect = heroBox?.getBoundingClientRect();
+    const deadzone = deadzoneEl?.getBoundingClientRect();
+    if (!rect) return;
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const ox = width / 2;
+    const oy = height / 2;
+    const deadW = (deadzone?.width ?? 0) / 2;
+    const deadH = (deadzone?.height ?? 0) / 2;
+
+    // cast a ray from the screen centre through (x, y) and note where it
+    // leaves the dead-zone rect and where it leaves the screen
+    const cast = (x, y) => {
+      const dx = x - ox;
+      const dy = y - oy;
+      const tDeadX = dx ? deadW / Math.abs(dx) : Number.POSITIVE_INFINITY;
+      const tDeadY = dy > 0 ? deadH / dy : Number.POSITIVE_INFINITY;
+      const tDead = Math.min(tDeadX, tDeadY);
+      const tEdgeX = dx ? (dx < 0 ? ox : width - ox) / Math.abs(dx) : Number.POSITIVE_INFINITY;
+      const tEdgeY = dy > 0 ? (height - oy) / dy : Number.POSITIVE_INFINITY;
+      const tEdge = Math.min(tEdgeX, tEdgeY);
+      const at = (t) => [ox + dx * t, oy + dy * t];
+      return { edge: at(tEdge), cut: at(tDead), cutSide: tDeadX < tDeadY ? Math.sign(dx) : 0 };
+    };
+
+    const left = cast(rect.left, rect.bottom);
+    const right = cast(rect.right, rect.bottom);
+
+    const points = [
+      left.edge,
+      ...(left.edge[0] <= 0.5 ? [[0, height]] : []),
+      ...(right.edge[0] >= width - 0.5 ? [[width, height]] : []),
+      right.edge,
+      right.cut,
+      ...(right.cutSide === 1 ? [[ox + deadW, oy + deadH]] : []),
+      ...(left.cutSide === -1 ? [[ox - deadW, oy + deadH]] : []),
+      left.cut,
+    ];
+    setZoneClip(
+      points.map(([x, y]) => `${((x / width) * 100).toFixed(2)}% ${((y / height) * 100).toFixed(2)}%`).join(", "),
+    );
+  };
+
+  onMount(() => {
+    updateZoneClip();
+    window.addEventListener("resize", updateZoneClip);
+    onCleanup(() => window.removeEventListener("resize", updateZoneClip));
+  });
 
   const [heroImageFile] = createResource(
     () => libraryData.games[selectedGame()]?.heroImagePath,
@@ -86,10 +145,10 @@ export function GamePopUpModal() {
 
   return (
     <div>
-      <div class="flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
+      <div class="relative flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
         <img src={hero()} alt="" class="absolute -z-10 h-[350px] opacity-[0.4] blur-[80px] max-large:h-[270px]" />
-        <div class="relative">
-          <div class="absolute right-[30px] bottom-[30px] flex items-end gap-[15px]">
+        <div ref={heroBox} class="relative">
+          <div class="absolute right-[30px] bottom-[30px] z-20 flex items-end gap-[15px]">
             <Show
               when={game()?.gameLocation && !missingGames()[selectedGame()]}
               fallback={
@@ -166,8 +225,10 @@ export function GamePopUpModal() {
 
         <Show when={hasPlaytime()}>
           <div class="mt-3 flex w-293 flex-row justify-between max-large:w-222">
-            <div></div>
-            <div class="flex flex-row items-center gap-2">
+            <div />
+            <div
+              class={`pointer-events-none flex flex-row items-center gap-2 transition-opacity duration-200 ${showStats() ? "opacity-100" : "opacity-0"}`}
+            >
               <Clock />
               <div class="text-[11px]">
                 {formatHours(totalSeconds(game()))} {translateText("timeStats.total")}
@@ -189,6 +250,22 @@ export function GamePopUpModal() {
               </Show>
             </div>
           </div>
+        </Show>
+
+        {/* size of the ignored middle zone: edit these Tailwind classes */}
+        <div
+          ref={deadzoneEl}
+          class="pointer-events-none invisible absolute top-1/2 left-1/2 h-[25vh] w-[100vw] -translate-x-1/2 -translate-y-1/2 max-large:h-[22vh] max-large:w-[100vw]"
+        />
+
+        <Show when={hasPlaytime()}>
+          {/* add to class for visual bg-red-500/25*/}
+          <div
+            class="absolute inset-0 z-10"
+            style={{ "clip-path": `polygon(${zoneClip()})` }}
+            onMouseEnter={() => setShowStats(true)}
+            onMouseLeave={() => setShowStats(false)}
+          />
         </Show>
       </div>
     </div>
