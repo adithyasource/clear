@@ -409,3 +409,17 @@ export function Disconnected() {
     </svg>
   );
 }
+
+export function Clock() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 13 15" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M6.49967 3.25016V6.50016L8.66634 8.66683M11.9163 6.50016C11.9163 9.49168 9.49119 11.9168 6.49967 11.9168C3.50813 11.9168 1.08301 9.49168 1.08301 6.50016C1.08301 3.50862 3.50813 1.0835 6.49967 1.0835C9.49119 1.0835 11.9163 3.50862 11.9163 6.50016Z"
+        class="stroke-muted"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}

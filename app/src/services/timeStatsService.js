@@ -320,6 +320,15 @@ function startOfWeek(now = new Date()) {
   return start;
 }
 
+// true when playtime has been tracked for more than a week: until then a
+// week's total just repeats the overall total, so the popup hides it
+export function trackedOverAWeek(game, now = new Date()) {
+  const cutoff = now.getTime() - 7 * 24 * 3600 * 1000;
+  return (game?.timeStats?.sessions ?? []).some(
+    (session) => Date.parse(session.startedAt ?? session.endedAt) <= cutoff,
+  );
+}
+
 export function secondsThisWeek(game, now = new Date()) {
   const weekStart = startOfWeek(now).getTime();
   return (game?.timeStats?.sessions ?? [])

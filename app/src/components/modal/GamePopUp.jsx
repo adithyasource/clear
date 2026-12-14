@@ -1,9 +1,16 @@
 import { createEffect, createResource, onCleanup, Show } from "solid-js";
 import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
-import { Close, Play, Settings } from "@/libraries/Icons.jsx";
+import { Close, Play, Settings, Clock } from "@/libraries/Icons.jsx";
 import { openGame } from "@/services/gameService.js";
-import { formatHours, isPlaying, liveSeconds, secondsThisWeek, totalSeconds } from "@/services/timeStatsService.js";
+import {
+  formatHours,
+  isPlaying,
+  liveSeconds,
+  secondsThisWeek,
+  totalSeconds,
+  trackedOverAWeek,
+} from "@/services/timeStatsService.js";
 import { missingGames } from "@/stores/gameFileStore";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -78,97 +85,109 @@ export function GamePopUpModal() {
   });
 
   return (
-    <div class="flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
-      <img src={hero()} alt="" class="absolute -z-10 h-[350px] opacity-[0.4] blur-[80px] max-large:h-[270px]" />
-      <div class="relative">
-        <div class="absolute right-[30px] bottom-[30px] flex items-end gap-[15px]">
-          <Show when={hasPlaytime()}>
-            <div class="flex flex-col items-end justify-center pr-[5px] pb-[2px] text-right">
+    <div>
+      <div class="flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
+        <img src={hero()} alt="" class="absolute -z-10 h-[350px] opacity-[0.4] blur-[80px] max-large:h-[270px]" />
+        <div class="relative">
+          <div class="absolute right-[30px] bottom-[30px] flex items-end gap-[15px]">
+            <Show
+              when={game()?.gameLocation && !missingGames()[selectedGame()]}
+              fallback={
+                <button type="button" class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!">
+                  <div class="w-max! opacity-50">{translateText("common.play")}</div>
+                  <div class="opacity-50">
+                    <Play />
+                  </div>
+                  <Tooltip content={gameFileTooltip(selectedGame())} />
+                </button>
+              }
+            >
+              <button
+                type="button"
+                class="icon-btn-transparent w-max"
+                onClick={async () => {
+                  try {
+                    const res = await openGame(game().gameLocation);
+                    if (res?.ok) {
+                      triggerToast(res.message);
+                    }
+                  } catch (err) {
+                    triggerToast(err.message);
+                  }
+                  return;
+                }}
+              >
+                <div class="w-max!">{translateText("common.play")}</div>
+                <Play />
+              </button>
+            </Show>
+
+            <button
+              type="button"
+              class="tooltip-delayed-bottom btn-transparent"
+              onClick={() => {
+                openModal({
+                  type: "editGame",
+                  component: EditGameModal,
+                  confirmWhileClosing: true,
+                  onClose: () => {
+                    setSelectedGame();
+                  },
+                });
+              }}
+            >
+              <Settings />
+              <Tooltip content={translateText("settings.title")} />
+            </button>
+            <button
+              type="button"
+              class="tooltip-delayed-bottom btn-transparent"
+              onClick={() => {
+                closeModal(true);
+              }}
+            >
+              <Close />
+              <Tooltip content={translateText("common.close")} />
+            </button>
+          </div>
+          <Show
+            when={hero()}
+            fallback={<div class="aspect-96/31 h-[350px] bg-media-placeholder max-large:h-[270px]" />}
+          >
+            <div ref={heroImageTarget} class="aspect-96/31 h-[350px] max-large:h-[270px]" />
+          </Show>
+
+          <Show when={logo()}>
+            <div class="absolute bottom-[30px] left-[25px] flex h-[70px] w-[300px] items-center align-middle max-large:bottom-[15px]">
+              <div ref={logoImageTarget} />
+            </div>
+          </Show>
+        </div>
+
+        <Show when={hasPlaytime()}>
+          <div class="mt-3 flex w-293 flex-row justify-between max-large:w-222">
+            <div></div>
+            <div class="flex flex-row items-center gap-2">
+              <Clock />
               <div class="text-[11px]">
                 {formatHours(totalSeconds(game()))} {translateText("timeStats.total")}
               </div>
-              <div class="text-[10px] opacity-50">
-                <Show
-                  when={isPlaying(game())}
-                  fallback={
-                    <>
-                      {formatHours(secondsThisWeek(game()))} {translateText("timeStats.this_week")}
-                    </>
-                  }
-                >
-                  {formatHours(liveSeconds(game()))} {translateText("timeStats.this_session")}
-                </Show>
-              </div>
-            </div>
-          </Show>
-
-          <Show
-            when={game()?.gameLocation && !missingGames()[selectedGame()]}
-            fallback={
-              <button type="button" class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!">
-                <div class="w-max! opacity-50">{translateText("common.play")}</div>
-                <div class="opacity-50">
-                  <Play />
+              <Show when={trackedOverAWeek(game())}>
+                <div class="flex flex-row gap-2 text-[10px] opacity-80">
+                  <p>|</p>
+                  <Show
+                    when={isPlaying(game())}
+                    fallback={
+                      <>
+                        {formatHours(secondsThisWeek(game()))} {translateText("timeStats.this_week")}
+                      </>
+                    }
+                  >
+                    {formatHours(liveSeconds(game()))} {translateText("timeStats.this_session")}
+                  </Show>
                 </div>
-                <Tooltip content={gameFileTooltip(selectedGame())} />
-              </button>
-            }
-          >
-            <button
-              type="button"
-              class="icon-btn-transparent w-max"
-              onClick={async () => {
-                try {
-                  const res = await openGame(game().gameLocation);
-                  if (res?.ok) {
-                    triggerToast(res.message);
-                  }
-                } catch (err) {
-                  triggerToast(err.message);
-                }
-                return;
-              }}
-            >
-              <div class="w-max!">{translateText("common.play")}</div>
-              <Play />
-            </button>
-          </Show>
-
-          <button
-            type="button"
-            class="tooltip-delayed-bottom btn-transparent"
-            onClick={() => {
-              openModal({
-                type: "editGame",
-                component: EditGameModal,
-                confirmWhileClosing: true,
-                onClose: () => {
-                  setSelectedGame();
-                },
-              });
-            }}
-          >
-            <Settings />
-            <Tooltip content={translateText("settings.title")} />
-          </button>
-          <button
-            type="button"
-            class="tooltip-delayed-bottom btn-transparent"
-            onClick={() => {
-              closeModal(true);
-            }}
-          >
-            <Close />
-            <Tooltip content={translateText("common.close")} />
-          </button>
-        </div>
-        <Show when={hero()} fallback={<div class="aspect-96/31 h-[350px] bg-media-placeholder max-large:h-[270px]" />}>
-          <div ref={heroImageTarget} class="aspect-96/31 h-[350px] max-large:h-[270px]" />
-        </Show>
-
-        <Show when={logo()}>
-          <div class="absolute bottom-[30px] left-[25px] flex h-[70px] w-[300px] items-center align-middle max-large:bottom-[15px]">
-            <div ref={logoImageTarget} />
+              </Show>
+            </div>
           </div>
         </Show>
       </div>
