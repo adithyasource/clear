@@ -131,12 +131,7 @@ export function GamePopUpModal() {
     if (!currentGame) return;
 
     if (heroImageTarget && currentGame.heroImagePath) {
-      void movePreloadedImageElement(
-        "hero",
-        currentGame.heroImagePath,
-        heroImageTarget,
-        "aspect-96/31 h-[350px] max-large:h-[270px]",
-      );
+      void movePreloadedImageElement("hero", currentGame.heroImagePath, heroImageTarget, "aspect-96/31 w-full");
     }
 
     if (logoImageTarget && currentGame.logoImagePath) {
@@ -223,11 +218,11 @@ export function GamePopUpModal() {
               <Tooltip content={translateText("common.close")} />
             </button>
           </div>
-          <Show
-            when={hero()}
-            fallback={<div class="aspect-96/31 h-[350px] bg-media-placeholder max-large:h-[270px]" />}
-          >
-            <div ref={heroImageTarget} class="aspect-96/31 h-[350px] max-large:h-[270px]" />
+          <Show when={hero()} fallback={<div class="aspect-96/31 w-293 bg-media-placeholder max-large:w-222" />}>
+            <div
+              ref={heroImageTarget}
+              class="aspect-96/31 w-293 max-large:w-222 [&_img]:h-full [&_img]:w-full [&_img]:object-cover"
+            />
           </Show>
 
           <Show when={logo()}>

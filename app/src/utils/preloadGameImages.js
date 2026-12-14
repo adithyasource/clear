@@ -69,7 +69,7 @@ export async function ensurePreloadedImageElement(type, fileName, className = ""
   const entry = getEntry(type, fileName);
 
   if (entry.img) {
-    entry.img.className = className;
+    if (className) entry.img.className = className;
     return entry.img;
   }
 
@@ -93,7 +93,7 @@ export async function ensurePreloadedImageElement(type, fileName, className = ""
 
   const img = await entry.loading;
 
-  if (img) {
+  if (img && className) {
     img.className = className;
   }
 
@@ -106,7 +106,7 @@ export async function movePreloadedImageElement(type, fileName, target, classNam
   const img = await ensurePreloadedImageElement(type, fileName, className);
   if (!img) return null;
 
-  img.className = className;
+  if (className) img.className = className;
   target.replaceChildren(img);
   return img;
 }
