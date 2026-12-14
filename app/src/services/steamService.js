@@ -26,16 +26,14 @@ export async function getInstalledSteamGames(onGame) {
   let steamGameIds;
 
   try {
-    steamGameIds = await invoke("read_steam_vdf");
+    steamGameIds = await invoke("read_steam_ids");
   } catch (err) {
     await logError("steamService.getInstalledSteamGames", err);
     return;
   }
 
-  // ignoring steam common redist from installing
-  steamGameIds = steamGameIds.filter((x) => x !== 228980);
-
-  // small batches so a big library doesn't flood the api
+  // f91 already leaves out the steam common redistributables, so every id here
+  // is a real game. small batches so a big library doesn't flood the api
   for (let i = 0; i < steamGameIds.length; i += 5) {
     await Promise.all(
       steamGameIds.slice(i, i + 5).map(async (steamId) => {
@@ -51,11 +49,9 @@ export async function getInstalledSteamGames(onGame) {
 
 export async function importSteamGames() {
   try {
-    let steamGameIds = await invoke("read_steam_vdf");
+    let steamGameIds = await invoke("read_steam_ids");
 
-    // ignoring steam common redist from installing
-    steamGameIds = steamGameIds.filter((x) => x !== 228980);
-
+    // f91 already leaves out the steam common redistributables.
     // one step for the lookup and one per asset, so the bar moves per download
     const stepsPerGame = 1 + assetTypes.length;
     startProgress(steamGameIds.length * stepsPerGame);

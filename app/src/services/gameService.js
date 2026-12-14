@@ -267,11 +267,15 @@ export async function openGame(gameLocation) {
   }
 
   try {
-    await invoke("open_location", {
+    // f91 starts it (program, shortcut or launcher uri) and follows every
+    // process it spawns. the session arrives later as `f91:report`, and
+    // `f91:event` covers process start/stop and errors.
+    await invoke("play_game", {
       location: gameLocation,
     });
 
-    console.log(libraryData.userSettings.quitAfterOpen);
+    // note: the timing runs in this process, so quitting here ends it too. move
+    // it to the f91 daemon if that setting should keep tracking after exit.
     if (libraryData.userSettings.quitAfterOpen) {
       getCurrentWindow().close();
     } else {

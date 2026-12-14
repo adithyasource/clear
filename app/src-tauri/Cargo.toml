@@ -13,20 +13,14 @@ edition = "2021"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+# game discovery, launching and playtime timing
+f91-core = { path = "../../../f91/core" }
 serde_json = "1.0.149"
-steamlocate = "2.1.0"
 tauri = { version = "2.0.0", features = [ "protocol-asset", "objc-exception", "wry"], default-features = false}
 tauri-plugin-dialog = "2.0.0"
 tauri-plugin-fs = "2.0.0"
 tauri-plugin-process = "2"
 
-[target.'cfg(windows)'.dependencies]
-winreg = "0.55"
-windows-sys = { version = "0.59", features = [
-  "Win32_Foundation",
-  "Win32_UI_Shell",
-  "Win32_UI_WindowsAndMessaging",
-] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
