@@ -190,7 +190,13 @@ async function persist() {
 }
 
 // f91 announced a session: remember it now, so its time can be written as it grows
+// (a `session_stopped` event carries the finished session too, so it is saved
+// even if the final report never arrives)
 export function startLiveSession(event) {
+  if (event?.event === "session_stopped" && event.session) {
+    finishLiveSession(event.session);
+    return;
+  }
   if (event?.event !== "session_started") return;
 
   const session = event.session;
@@ -214,21 +220,50 @@ export function startLiveSession(event) {
   if (changed) persist();
 }
 
-// writes every running session's current time. also called before the window
-// closes, so the last few seconds are not lost
-export async function flushLiveSessions() {
-  const now = new Date();
-  let changed = false;
+// the session f91 stopped is already over: swap the live copy for the real one
+// and write it out right away
+function finishLiveSession(session) {
+  if (session?.alive) return;
 
+  const ids = gamesFor(session);
+  if (!ids.length) return;
+
+  let changed = false;
   setLibraryData(
     produce((data) => {
-      for (const game of Object.values(data.games ?? {})) {
-        if (advanceLiveSessions(game?.timeStats?.sessions ?? [], now)) changed = true;
+      for (const id of ids) {
+        const game = data.games[id];
+        if (!game) continue;
+        if (!game.timeStats) game.timeStats = { sessions: [] };
+        if (finalizeSession(game.timeStats.sessions, session)) changed = true;
       }
     }),
   );
 
-  if (changed) await persist();
+  if (changed) persist();
+}
+
+// writes every running session's current time. also called before the window
+// closes, so the last few seconds are not lost
+export async function flushLiveSessions() {
+  const now = new Date();
+  let hasLive = false;
+
+  setLibraryData(
+    produce((data) => {
+      for (const game of Object.values(data.games ?? {})) {
+        const sessions = game?.timeStats?.sessions;
+        if (!sessions?.some((session) => session.live)) continue;
+        hasLive = true;
+        advanceLiveSessions(sessions, now);
+      }
+    }),
+  );
+
+  // while something is running the file is rewritten on every tick, so
+  // data.json always holds the latest playtime even if a second did not round
+  // over since the last write
+  if (hasLive) await persist();
 }
 
 // appends the finished session to every game it belongs to and saves
