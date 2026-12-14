@@ -1,5 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { produce } from "solid-js/store";
+import { dataFileWrite } from "@/data/storage/fileStorage.js";
 import { writeUpdateData } from "@/services/libraryService.js";
 import { libraryData, setLibraryData } from "@/stores/libraryStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -11,10 +12,17 @@ import { logError } from "@/utils/errorHandling";
 //     sessions: [{ startedAt, endedAt, seconds, cpuSeconds, processes, game }]
 //   }
 //
-// one entry per timed session, appended when f91 hands back a report.
+// a session that is still running has `live: true`, no `endedAt`, and its
+// seconds are rewritten every LIVE_WRITE_INTERVAL, so a crash, a power cut or a
+// force quit costs at most that much time instead of the whole session.
 
+// how often a running session is written back to data.json
+const LIVE_WRITE_INTERVAL = 30_000;
+
+// lower case, and one separator: a location typed with "/" still has to match a
+// path that f91 reports with "\"
 function normalize(value) {
-  return (value ?? "").toString().trim().toLowerCase();
+  return (value ?? "").toString().trim().toLowerCase().replaceAll("/", "\\");
 }
 
 // a session belongs to a game when the launcher id in its location appears in
@@ -44,6 +52,12 @@ export function matchesSession(game, report) {
   return Boolean(name) && name === normalize(game.name);
 }
 
+function secondsSince(startedAt, now = new Date()) {
+  const start = Date.parse(startedAt);
+  if (!Number.isFinite(start)) return 0;
+  return Math.max(0, Math.round((now.getTime() - start) / 1000));
+}
+
 // the shape that gets written into the library data
 function toSession(report) {
   const startedAt = report.startedAt ?? null;
@@ -58,57 +72,238 @@ function toSession(report) {
   };
 }
 
-// appends the finished session to every game it belongs to and saves
-export async function recordSession(report) {
-  if (!report) return;
+// true when `live` is the running copy of the session `report` finishes
+function sameSession(live, report) {
+  if (live.sessionId != null && report.id != null) return live.sessionId === report.id;
+  return Boolean(live.startedAt) && live.startedAt === (report.startedAt ?? null);
+}
+
+// ------------------------------------------------- one game's session list
+//
+// these four work on a plain array and are what the store glue below calls, so
+// the rules can be read (and tested) without any store in the way
+
+// the running session announced by a `session_started` event
+export function addLiveSession(sessions, event) {
+  if (event?.event !== "session_started") return false;
+
+  const session = event.session;
+  if (!session) return false;
+
+  const startedAt = session.startedAt ?? event.at;
+  const known = sessions.some(
+    (existing) => existing.live && existing.startedAt === startedAt && existing.rootPid === session.rootPid,
+  );
+  if (known) return false;
+
+  sessions.push({
+    sessionId: session.id ?? null,
+    rootPid: session.rootPid ?? null,
+    startedAt,
+    endedAt: null,
+    seconds: 0,
+    cpuSeconds: 0,
+    processes: session.processes?.length ?? 0,
+    game: session.game?.name ?? "",
+    live: true,
+    updatedAt: startedAt,
+  });
+  return true;
+}
+
+// moves every running session forward; true when something moved
+export function advanceLiveSessions(sessions, now = new Date()) {
+  let changed = false;
+
+  for (const session of sessions) {
+    if (!session.live) continue;
+
+    const seconds = secondsSince(session.startedAt, now);
+    if (seconds <= (session.seconds ?? 0)) continue;
+
+    session.seconds = seconds;
+    session.updatedAt = now.toISOString();
+    changed = true;
+  }
+  return changed;
+}
+
+// the finished session replaces its running copy; true when something changed
+export function finalizeSession(sessions, report) {
+  if (!report) return false;
 
   const session = toSession(report);
-  if (!session.seconds && !session.cpuSeconds) return;
+  if (!session.seconds && !session.cpuSeconds) return false;
 
-  const ids = Object.entries(libraryData.games ?? {})
+  let changed = false;
+  for (let index = sessions.length - 1; index >= 0; index -= 1) {
+    if (sessions[index].live && sameSession(sessions[index], report)) {
+      sessions.splice(index, 1);
+      changed = true;
+    }
+  }
+
+  // the same report can arrive twice; keep one copy of it
+  const duplicate = sessions.some(
+    (existing) => existing.endedAt === session.endedAt && existing.seconds === session.seconds,
+  );
+  if (!duplicate) {
+    sessions.push(session);
+    changed = true;
+  }
+  return changed;
+}
+
+// a session still marked live belongs to a run that never finished: keep the
+// seconds written last and close it, rather than waiting for a report that will
+// never come. returns how many were closed
+export function recoverSessions(sessions) {
+  let recovered = 0;
+
+  for (const session of sessions) {
+    if (!session.live) continue;
+
+    session.live = false;
+    session.endedAt = session.updatedAt ?? session.startedAt;
+    session.seconds = Math.max(session.seconds ?? 0, secondsSince(session.startedAt, new Date(session.endedAt)));
+    recovered += 1;
+  }
+  return recovered;
+}
+
+// ------------------------------------------------------------- store glue
+
+function gamesFor(report) {
+  return Object.entries(libraryData.games ?? {})
     .filter(([, game]) => matchesSession(game, report))
     .map(([id]) => id);
+}
 
+// the library data is what has to hit the disk here, not the whole store: this
+// runs every LIVE_WRITE_INTERVAL, so it stays quiet on the console
+async function persist() {
+  try {
+    await dataFileWrite(libraryData);
+  } catch (err) {
+    await logError("timeStats.persist", err);
+  }
+}
+
+// f91 announced a session: remember it now, so its time can be written as it grows
+export function startLiveSession(event) {
+  if (event?.event !== "session_started") return;
+
+  const session = event.session;
+  if (!session) return;
+
+  const ids = gamesFor({ game: session.game, processes: session.processes ?? [] });
   if (!ids.length) return;
 
+  let changed = false;
   setLibraryData(
     produce((data) => {
       for (const id of ids) {
         const game = data.games[id];
         if (!game) continue;
-
-        const stats = game.timeStats ?? { sessions: [] };
-        // the same report can arrive twice; keep one copy of it
-        const duplicate = stats.sessions.some(
-          (existing) => existing.endedAt === session.endedAt && existing.seconds === session.seconds,
-        );
-        if (!duplicate) {
-          stats.sessions.push(session);
-        }
-        game.timeStats = stats;
+        if (!game.timeStats) game.timeStats = { sessions: [] };
+        if (addLiveSession(game.timeStats.sessions, event)) changed = true;
       }
     }),
   );
 
-  await writeUpdateData();
+  if (changed) persist();
+}
+
+// writes every running session's current time. also called before the window
+// closes, so the last few seconds are not lost
+export async function flushLiveSessions() {
+  const now = new Date();
+  let changed = false;
+
+  setLibraryData(
+    produce((data) => {
+      for (const game of Object.values(data.games ?? {})) {
+        if (advanceLiveSessions(game?.timeStats?.sessions ?? [], now)) changed = true;
+      }
+    }),
+  );
+
+  if (changed) await persist();
+}
+
+// appends the finished session to every game it belongs to and saves
+export async function recordSession(report) {
+  if (!report) return;
+
+  const ids = gamesFor(report);
+  if (!ids.length) return;
+
+  let changed = false;
+  setLibraryData(
+    produce((data) => {
+      for (const id of ids) {
+        const game = data.games[id];
+        if (!game) continue;
+        if (!game.timeStats) game.timeStats = { sessions: [] };
+        if (finalizeSession(game.timeStats.sessions, report)) changed = true;
+      }
+    }),
+  );
+
+  if (changed) await writeUpdateData();
+}
+
+// close whatever the last run left open, at startup
+export async function recoverLiveSessions() {
+  let recovered = 0;
+
+  setLibraryData(
+    produce((data) => {
+      for (const game of Object.values(data.games ?? {})) {
+        recovered += recoverSessions(game?.timeStats?.sessions ?? []);
+      }
+    }),
+  );
+
+  if (recovered) {
+    console.log(`timeStats: closed ${recovered} session(s) left running by the last run`);
+    await persist();
+  }
+  return recovered;
 }
 
 // registered once, at startup
-let registered;
-export function listenForReports() {
-  if (registered) return registered;
+let started;
+export function startTimeTracking() {
+  if (started) return started;
 
-  registered = listen("f91:report", (event) => {
-    recordSession(event.payload).catch((err) => logError("timeStats.recordSession", err));
-  });
+  started = (async () => {
+    await recoverLiveSessions();
 
-  listen("f91:error", (event) => {
-    const message = String(event.payload ?? "the game could not be started");
-    logError("f91.launch", new Error(message));
-    triggerToast(message);
-  }).catch((err) => logError("timeStats.listen", err));
+    await listen("f91:event", (event) => {
+      try {
+        startLiveSession(event.payload);
+      } catch (err) {
+        logError("timeStats.startLiveSession", err);
+      }
+    });
 
-  return registered;
+    listen("f91:report", (event) => {
+      recordSession(event.payload).catch((err) => logError("timeStats.recordSession", err));
+    }).catch((err) => logError("timeStats.listen", err));
+
+    listen("f91:error", (event) => {
+      const message = String(event.payload ?? "the game could not be started");
+      logError("f91.launch", new Error(message));
+      triggerToast(message);
+    }).catch((err) => logError("timeStats.listen", err));
+
+    setInterval(() => {
+      flushLiveSessions().catch((err) => logError("timeStats.flushLiveSessions", err));
+    }, LIVE_WRITE_INTERVAL);
+  })();
+
+  return started;
 }
 
 // ---------------------------------------------------------------- reading it
@@ -130,6 +325,18 @@ export function secondsThisWeek(game, now = new Date()) {
   return (game?.timeStats?.sessions ?? [])
     .filter((session) => Date.parse(session.endedAt ?? session.startedAt) >= weekStart)
     .reduce((sum, session) => sum + (session.seconds ?? 0), 0);
+}
+
+// seconds of the session that is running right now, 0 when there is none
+export function liveSeconds(game) {
+  return (game?.timeStats?.sessions ?? [])
+    .filter((session) => session.live)
+    .reduce((sum, session) => sum + (session.seconds ?? 0), 0);
+}
+
+// true while this game has a session that is still running
+export function isPlaying(game) {
+  return (game?.timeStats?.sessions ?? []).some((session) => session.live);
 }
 
 // "12.4h", "48m", "0m"

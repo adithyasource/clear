@@ -110,5 +110,6 @@
   "welcome.create_folders": "create new folders and drag and drop your games into them",
   "welcome.thank_you": "hey there! thank you so much for using clear",
   "timeStats.total": "played",
-  "timeStats.this_week": "this week"
+  "timeStats.this_week": "this week",
+  "timeStats.this_session": "this session"
 }

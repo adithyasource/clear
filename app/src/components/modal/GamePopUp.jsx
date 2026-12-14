@@ -3,7 +3,7 @@ import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { Close, Play, Settings } from "@/libraries/Icons.jsx";
 import { openGame } from "@/services/gameService.js";
-import { formatHours, secondsThisWeek, totalSeconds } from "@/services/timeStatsService.js";
+import { formatHours, isPlaying, liveSeconds, secondsThisWeek, totalSeconds } from "@/services/timeStatsService.js";
 import { missingGames } from "@/stores/gameFileStore";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -88,7 +88,16 @@ export function GamePopUpModal() {
                 {formatHours(totalSeconds(game()))} {translateText("timeStats.total")}
               </div>
               <div class="text-[10px] opacity-50">
-                {formatHours(secondsThisWeek(game()))} {translateText("timeStats.this_week")}
+                <Show
+                  when={isPlaying(game())}
+                  fallback={
+                    <>
+                      {formatHours(secondsThisWeek(game()))} {translateText("timeStats.this_week")}
+                    </>
+                  }
+                >
+                  {formatHours(liveSeconds(game()))} {translateText("timeStats.this_session")}
+                </Show>
               </div>
             </div>
           </Show>

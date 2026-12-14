@@ -5,6 +5,7 @@ import { gameAssetResults, gameSearchResults, steamGameSearchResults } from "@/d
 import { copyImageIntoBin, downloadImageIntoBin } from "@/data/storage/imageStroage";
 import { pickExecutable, pickImage } from "@/data/system/locateDialog";
 import { checkGameFile } from "@/services/gameFileService.js";
+import { flushLiveSessions } from "@/services/timeStatsService.js";
 import { setLibraryData } from "@/stores/libraryStore";
 import { advanceProgress, startProgress } from "@/stores/progressStore";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
@@ -274,9 +275,10 @@ export async function openGame(gameLocation) {
       location: gameLocation,
     });
 
-    // note: the timing runs in this process, so quitting here ends it too. move
-    // it to the f91 daemon if that setting should keep tracking after exit.
+    // the timing runs in this process, so quitting here ends it: write what has
+    // been played so far before the window goes away
     if (libraryData.userSettings.quitAfterOpen) {
+      await flushLiveSessions();
       getCurrentWindow().close();
     } else {
       return {
