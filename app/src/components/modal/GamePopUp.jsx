@@ -28,7 +28,21 @@ import { selectedGame, setSelectedGame } from "../../stores/selectedGameStore";
 import { EditGameModal } from "./EditGameModal";
 
 export function GamePopUpModal() {
-  const game = () => libraryData.games[selectedGame()];
+  // keep the last game around while the modal fades out: closing clears the
+  // selection right away, and dropping the game mid-animation would collapse
+  // the stats bar and shift the layout
+  let lastGame;
+  let lastGameId;
+  const game = () => {
+    const id = selectedGame();
+    const current = libraryData.games[id];
+    if (current) {
+      lastGame = current;
+      lastGameId = id;
+    }
+    return current ?? lastGame;
+  };
+  const gameId = () => selectedGame() ?? lastGameId;
   let heroImageTarget;
   let logoImageTarget;
   let heroBox;
@@ -91,7 +105,7 @@ export function GamePopUpModal() {
   });
 
   const [heroImageFile] = createResource(
-    () => libraryData.games[selectedGame()]?.heroImagePath,
+    () => game()?.heroImagePath,
     (filePath) => {
       if (!filePath) return null;
       return getCachedGameImageSource("hero", filePath) ?? getGameImageSource("hero", filePath);
@@ -99,7 +113,7 @@ export function GamePopUpModal() {
   );
 
   const [logoImageFile] = createResource(
-    () => libraryData.games[selectedGame()]?.logoImagePath,
+    () => game()?.logoImagePath,
     (filePath) => {
       if (!filePath) return null;
       return getCachedGameImageSource("logo", filePath) ?? getGameImageSource("logo", filePath);
@@ -150,14 +164,14 @@ export function GamePopUpModal() {
         <div ref={heroBox} class="relative">
           <div class="absolute right-[30px] bottom-[30px] z-20 flex items-end gap-[15px]">
             <Show
-              when={game()?.gameLocation && !missingGames()[selectedGame()]}
+              when={game()?.gameLocation && !missingGames()[gameId()]}
               fallback={
                 <button type="button" class="tooltip-bottom icon-btn-transparent w-max cursor-not-allowed!">
                   <div class="w-max! opacity-50">{translateText("common.play")}</div>
                   <div class="opacity-50">
                     <Play />
                   </div>
-                  <Tooltip content={gameFileTooltip(selectedGame())} />
+                  <Tooltip content={gameFileTooltip(gameId())} />
                 </button>
               }
             >
