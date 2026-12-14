@@ -1,3 +1,4 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { createEffect, createMemo, createSignal, For, onMount, Show } from "solid-js";
 import { ModalFrame } from "@/components/modal/ModalFrame";
 import { SideBar } from "@/components/sidebar/SideBar.jsx";
@@ -177,6 +178,17 @@ function App() {
     // closes sessions left behind by the last run, listens for f91 events and
     // rewrites a running session every 30s so a crash cannot lose it
     startTimeTracking();
+
+    // closing the window manually goes to the tray (tracking keeps running)
+    // unless the user turned that setting off
+    const appWindow = getCurrentWindow();
+    appWindow
+      .onCloseRequested((event) => {
+        if (!libraryData.userSettings.closeToTray) return;
+        event.preventDefault();
+        appWindow.hide().catch((err) => logError("app.closeToTray", err));
+      })
+      .catch((err) => logError("app.closeToTray", err));
 
     // fire and forget: an update check must never block or break startup, and the
     // updater only exists in bundled builds (no latest.json in dev)

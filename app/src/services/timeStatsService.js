@@ -1,4 +1,5 @@
 import { listen } from "@tauri-apps/api/event";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { produce } from "solid-js/store";
 import { dataFileWrite } from "@/data/storage/fileStorage.js";
 import { writeUpdateData } from "@/services/libraryService.js";
@@ -213,6 +214,20 @@ export function startLiveSession(event) {
   if (changed) persist();
 }
 
+// the window was hidden/kept in the tray while playing: bring it back when the
+// game ends so the updated playtime is on screen
+async function bringWindowBack() {
+  try {
+    const win = getCurrentWindow();
+    if ((await win.isVisible()) && !(await win.isMinimized())) return;
+    await win.show();
+    await win.unminimize();
+    await win.setFocus();
+  } catch (err) {
+    await logError("timeStats.bringWindowBack", err);
+  }
+}
+
 // the session f91 stopped is already over: swap the running copy for the real
 // one and write it out right away
 function finishSession(session) {
@@ -234,6 +249,7 @@ function finishSession(session) {
   );
 
   if (changed) persist();
+  bringWindowBack();
 }
 
 // writes every running session's current time. also called before the window
@@ -278,6 +294,7 @@ export async function recordSession(report) {
   );
 
   if (changed) await writeUpdateData();
+  bringWindowBack();
 }
 
 // close whatever the last run left open, at startup
@@ -323,6 +340,7 @@ export function startTimeTracking() {
       const message = String(event.payload ?? "the game could not be started");
       logError("f91.launch", new Error(message));
       triggerToast(message);
+      bringWindowBack();
     }).catch((err) => logError("timeStats.listen", err));
 
     setInterval(() => {

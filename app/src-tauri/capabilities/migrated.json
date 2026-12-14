@@ -12,6 +12,9 @@
     "fs:allow-copy-file",
     "fs:allow-mkdir",
     "fs:allow-exists",
+    "core:window:allow-hide",
+    "core:window:allow-show",
+    "core:window:allow-destroy",
     {
       "identifier": "fs:scope",
       "allow": ["$APPDATA/**", "**"]
@@ -22,4 +25,3 @@
     "core:window:allow-close"
   ]
 }
-

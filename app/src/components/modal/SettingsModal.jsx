@@ -168,19 +168,41 @@ export function SettingsModal() {
           <button
             type="button"
             onClick={async () => {
-              setLibraryData("userSettings", "quitAfterOpen", (x) => !x);
+              setLibraryData("userSettings", "minimizeAfterOpen", (x) => !x);
 
               await writeUpdateData();
             }}
             class="relative cursor-pointer p-0 text-left"
           >
             <Show
-              when={libraryData.userSettings.quitAfterOpen}
-              fallback={<div class="">{translateText("settings.quit_after_launch")}</div>}
+              when={libraryData.userSettings.minimizeAfterOpen}
+              fallback={<div class="">{translateText("settings.minimize_after_launch")}</div>}
             >
               <div class="relative">
-                <div class="">{translateText("settings.quit_after_launch")}</div>
-                <div class="absolute inset-0 opacity-70 blur-[5px]">{translateText("settings.quit_after_launch")}</div>
+                <div class="">{translateText("settings.minimize_after_launch")}</div>
+                <div class="absolute inset-0 opacity-70 blur-[5px]">
+                  {translateText("settings.minimize_after_launch")}
+                </div>
+              </div>
+            </Show>
+          </button>
+
+          <button
+            type="button"
+            onClick={async () => {
+              setLibraryData("userSettings", "closeToTray", (x) => !x);
+
+              await writeUpdateData();
+            }}
+            class="relative cursor-pointer p-0 text-left"
+          >
+            <Show
+              when={libraryData.userSettings.closeToTray}
+              fallback={<div class="">{translateText("settings.close_to_tray")}</div>}
+            >
+              <div class="relative">
+                <div class="">{translateText("settings.close_to_tray")}</div>
+                <div class="absolute inset-0 opacity-70 blur-[5px]">{translateText("settings.close_to_tray")}</div>
               </div>
             </Show>
           </button>

@@ -24,7 +24,8 @@ const defaultData = {
     showSideBar: true,
     gameTitle: true,
     folderTitle: true,
-    quitAfterOpen: true,
+    minimizeAfterOpen: true,
+    closeToTray: true,
     fontName: "sans serif",
     language: "en",
     currentTheme: "dark",
@@ -207,6 +208,13 @@ function normalizeV2Data(data) {
       }))
     : [];
 
+  const userSettings = { ...defaultData.userSettings, ...(data.userSettings || {}) };
+  // the old "quit after opening" flag now means "minimize after opening"
+  if (data.userSettings?.quitAfterOpen != null && data.userSettings.minimizeAfterOpen == null) {
+    userSettings.minimizeAfterOpen = data.userSettings.quitAfterOpen;
+  }
+  delete userSettings.quitAfterOpen;
+
   return {
     ...defaultData,
     ...data,
@@ -215,10 +223,7 @@ function normalizeV2Data(data) {
     folders,
     emulators,
     notepad: data.notepad ?? defaultData.notepad,
-    userSettings: {
-      ...defaultData.userSettings,
-      ...(data.userSettings || {}),
-    },
+    userSettings,
   };
 }
 

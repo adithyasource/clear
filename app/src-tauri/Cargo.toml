@@ -16,7 +16,7 @@ tauri-build = { version = "2", features = [] }
 # game discovery, launching and playtime timing
 f91-core = { path = "../../../f91/core" }
 serde_json = "1.0.149"
-tauri = { version = "2.0.0", features = [ "protocol-asset", "objc-exception", "wry"], default-features = false}
+tauri = { version = "2.0.0", features = [ "tray-icon", "protocol-asset", "objc-exception", "wry"], default-features = false}
 tauri-plugin-dialog = "2.0.0"
 tauri-plugin-fs = "2.0.0"
 tauri-plugin-process = "2"

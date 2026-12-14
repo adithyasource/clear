@@ -5,7 +5,6 @@ import { gameAssetResults, gameSearchResults, steamGameSearchResults } from "@/d
 import { copyImageIntoBin, downloadImageIntoBin } from "@/data/storage/imageStroage";
 import { pickExecutable, pickImage } from "@/data/system/locateDialog";
 import { checkGameFile } from "@/services/gameFileService.js";
-import { flushLiveSessions } from "@/services/timeStatsService.js";
 import { setLibraryData } from "@/stores/libraryStore";
 import { advanceProgress, startProgress } from "@/stores/progressStore";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
@@ -275,17 +274,16 @@ export async function openGame(gameLocation) {
       location: gameLocation,
     });
 
-    // the timing runs in this process, so quitting here ends it: write what has
-    // been played so far before the window goes away
-    if (libraryData.userSettings.quitAfterOpen) {
-      await flushLiveSessions();
-      getCurrentWindow().close();
-    } else {
-      return {
-        ok: true,
-        message: translateText("toast.game_launched"),
-      };
+    // keep tracking while the game runs, just get out of its way: hiding the
+    // window keeps the webview and its f91 listeners alive in the tray
+    if (libraryData.userSettings.minimizeAfterOpen) {
+      await getCurrentWindow().hide();
     }
+
+    return {
+      ok: true,
+      message: translateText("toast.game_launched"),
+    };
   } catch (err) {
     await logError("gameService.openGame", err);
     throw new Error(getErrorMessage(err), { cause: err });
