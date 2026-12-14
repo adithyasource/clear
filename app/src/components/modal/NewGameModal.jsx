@@ -347,7 +347,7 @@ export function NewGameModal() {
           />
         </button>
 
-        <div class="relative flex flex-col gap-3">
+        <div class="relative z-20 flex flex-col gap-3">
           <div class="flex">
             {/* hero image card */}
 
@@ -379,7 +379,7 @@ export function NewGameModal() {
               onContextMenu={(e) => {
                 handleAssetContextMenu(e, heroImage, setHeroImage, "hero");
               }}
-              class="press-image tooltip-center aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
+              class="press-image tooltip-center relative z-20 aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
             >
               <img
                 src={
@@ -391,7 +391,7 @@ export function NewGameModal() {
                         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII="
                 }
                 alt=""
-                class={`aspect-96/31 h-full w-full ${showHeroImageLoading() ? "opacity-0" : ""}`}
+                class={`relative z-10 aspect-96/31 h-full w-full ${showHeroImageLoading() ? "opacity-0" : ""}`}
                 onLoad={() => {
                   setShowHeroImageLoading(false);
                 }}
@@ -409,7 +409,7 @@ export function NewGameModal() {
                   setShowHeroImageLoading(false);
                 }}
                 alt=""
-                class="absolute inset-0 -z-10 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
+                class="pointer-events-none absolute inset-0 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
               />
 
               <Tooltip

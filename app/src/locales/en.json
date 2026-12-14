@@ -38,6 +38,7 @@
   "folder.name": "name of folder",
   "folder.title": "folder title",
   "game.add_new": "add new game",
+  "game.edit": "edit game",
   "game.autofill_assets": "autofill assets for this game?",
   "game.epic_locate_title": "locate epic game",
   "game.clear_location": "clear location",

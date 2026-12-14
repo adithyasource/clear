@@ -317,7 +317,7 @@ export function EditGameModal() {
     <div class="flex w-336 flex-col items-center justify-center gap-3 max-large:w-244">
       <div class="flex w-full justify-between">
         <div>
-          <h1 class="title">{translateText("game.add_new")}</h1>
+          <h1 class="title">{translateText("game.edit")}</h1>
         </div>
         <div class="flex items-center gap-4">
           <button
@@ -460,7 +460,7 @@ export function EditGameModal() {
           />
         </button>
 
-        <div class="relative flex flex-col gap-3">
+        <div class="relative z-20 flex flex-col gap-3">
           <div class="flex">
             {/* hero image card */}
 
@@ -492,7 +492,7 @@ export function EditGameModal() {
               onContextMenu={async (e) => {
                 await handleContextMenu(e, "hero");
               }}
-              class="press-image tooltip-center aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
+              class="press-image tooltip-center relative z-20 aspect-67/26 h-[350px] cursor-pointer bg-media-placeholder p-0 max-large:h-[250px]"
             >
               <img
                 src={
@@ -504,7 +504,7 @@ export function EditGameModal() {
                         "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII="
                 }
                 alt=""
-                class={`aspect-96/31 h-full w-full ${showHeroImageLoading() ? "opacity-0" : ""}`}
+                class={`relative z-10 aspect-96/31 h-full w-full ${showHeroImageLoading() ? "opacity-0" : ""}`}
                 onLoad={() => {
                   setShowHeroImageLoading(false);
                 }}
@@ -522,7 +522,7 @@ export function EditGameModal() {
                   setShowHeroImageLoading(false);
                 }}
                 alt=""
-                class="absolute inset-0 -z-10 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
+                class="pointer-events-none absolute inset-0 aspect-96/31 h-full w-full opacity-[0.4] blur-[80px]"
               />
               <Tooltip
                 content={assetTooltip(
