@@ -160,7 +160,7 @@ export function GamePopUpModal() {
   return (
     <div>
       <div class="relative flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
-        <img src={hero()} alt="" class="absolute -z-10 h-[350px] opacity-[0.4] blur-[80px] max-large:h-[270px]" />
+        <img src={hero()} alt="" class="absolute -z-10 opacity-[0.4] blur-[80px]" />
         <div ref={heroBox} class="relative">
           <div class="absolute right-[30px] bottom-[30px] z-20 flex items-end gap-[15px]">
             <Show
