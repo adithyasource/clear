@@ -108,5 +108,7 @@
   "welcome.add_games": "add some new games using the sidebar buttons",
   "welcome.check_settings": "don't forget to check out the settings!",
   "welcome.create_folders": "create new folders and drag and drop your games into them",
-  "welcome.thank_you": "hey there! thank you so much for using clear"
+  "welcome.thank_you": "hey there! thank you so much for using clear",
+  "timeStats.total": "played",
+  "timeStats.this_week": "this week"
 }

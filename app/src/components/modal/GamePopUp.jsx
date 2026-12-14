@@ -3,6 +3,7 @@ import { gameFileTooltip } from "@/components/ui/MissingFileDot.jsx";
 import { Tooltip } from "@/components/ui/Tooltip.jsx";
 import { Close, Play, Settings } from "@/libraries/Icons.jsx";
 import { openGame } from "@/services/gameService.js";
+import { formatHours, secondsThisWeek, totalSeconds } from "@/services/timeStatsService.js";
 import { missingGames } from "@/stores/gameFileStore";
 import { closeModal } from "@/stores/modalStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
@@ -42,6 +43,9 @@ export function GamePopUpModal() {
   const hero = () => heroImageFile();
   const logo = () => logoImageFile();
 
+  // nothing is shown until the first session has been recorded
+  const hasPlaytime = () => (game()?.timeStats?.sessions?.length ?? 0) > 0;
+
   createEffect(() => {
     const currentGame = game();
     if (!currentGame) return;
@@ -77,7 +81,18 @@ export function GamePopUpModal() {
     <div class="flex h-screen w-screen flex-col items-center justify-center bg-overlay px-[40px]">
       <img src={hero()} alt="" class="absolute -z-10 h-[350px] opacity-[0.4] blur-[80px] max-large:h-[270px]" />
       <div class="relative">
-        <div class="absolute right-[30px] bottom-[30px] flex gap-[15px]">
+        <div class="absolute right-[30px] bottom-[30px] flex items-end gap-[15px]">
+          <Show when={hasPlaytime()}>
+            <div class="flex flex-col items-end justify-center pr-[5px] pb-[2px] text-right">
+              <div class="text-[11px]">
+                {formatHours(totalSeconds(game()))} {translateText("timeStats.total")}
+              </div>
+              <div class="text-[10px] opacity-50">
+                {formatHours(secondsThisWeek(game()))} {translateText("timeStats.this_week")}
+              </div>
+            </div>
+          </Show>
+
           <Show
             when={game()?.gameLocation && !missingGames()[selectedGame()]}
             fallback={

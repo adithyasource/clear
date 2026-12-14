@@ -141,6 +141,26 @@ function migrateV1ToV2(data) {
   };
 }
 
+// playtime is written by the app while it runs, so an old or hand-edited file
+// could hold anything: keep the shape and drop what is not a real session
+function normalizeTimeStats(timeStats) {
+  const sessions = Array.isArray(timeStats?.sessions) ? timeStats.sessions : [];
+
+  return {
+    sessions: sessions
+      .filter((session) => session && typeof session === "object")
+      .map((session) => ({
+        startedAt: typeof session.startedAt === "string" ? session.startedAt : null,
+        endedAt: typeof session.endedAt === "string" ? session.endedAt : null,
+        seconds: Number.isFinite(session.seconds) ? Math.max(0, Math.round(session.seconds)) : 0,
+        cpuSeconds: Number.isFinite(session.cpuSeconds) ? session.cpuSeconds : 0,
+        processes: Number.isFinite(session.processes) ? session.processes : 0,
+        game: typeof session.game === "string" ? session.game : "",
+      }))
+      .filter((session) => session.seconds > 0 || session.cpuSeconds > 0),
+  };
+}
+
 function normalizeV2Data(data) {
   if (!data || typeof data !== "object") {
     return defaultData;
@@ -149,6 +169,8 @@ function normalizeV2Data(data) {
   const games = Object.fromEntries(
     Object.entries(data.games || {}).map(([gameId, game]) => {
       const safeGame = game && typeof game === "object" ? game : {};
+
+      const timeStats = normalizeTimeStats(safeGame.timeStats);
 
       return [
         gameId,
@@ -160,6 +182,8 @@ function normalizeV2Data(data) {
           heroImagePath: safeGame.heroImagePath ?? null,
           logoImagePath: safeGame.logoImagePath ?? null,
           iconImagePath: safeGame.iconImagePath ?? null,
+          // playtime survives a reload; a game without any is left untouched
+          ...(timeStats.sessions.length ? { timeStats } : {}),
         },
       ];
     }),

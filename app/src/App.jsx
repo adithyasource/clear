@@ -12,6 +12,7 @@ import { importEpicGames } from "@/services/epicService.js";
 import { checkGameFiles } from "@/services/gameFileService.js";
 import { getData } from "@/services/libraryService.js";
 import { importSteamGames } from "@/services/steamService.js";
+import { listenForReports } from "@/services/timeStatsService.js";
 import { checkForUpdatesAndNotify } from "@/services/updaterService.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { getErrorMessage, logError } from "@/utils/errorHandling";
@@ -172,6 +173,9 @@ function App() {
     initApplicationStore();
 
     addEventListeners();
+
+    // f91 reports a finished session; it is appended to the game's playtime
+    listenForReports();
 
     // fire and forget: an update check must never block or break startup, and the
     // updater only exists in bundled builds (no latest.json in dev)
