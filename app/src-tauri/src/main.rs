@@ -386,6 +386,15 @@ fn delete_asset(path: String) -> Result<(), String> {
     std::fs::remove_file(&path).map_err(|e| e.to_string())
 }
 
+// brings the main window back from the tray (or from being minimized)
+fn reveal_main_window(app: &tauri::AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.unminimize();
+        let _ = window.set_focus();
+    }
+}
+
 // system tray: the app name as a disabled header and a simple quit item.
 // left click brings the hidden window back, right click opens the menu
 fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
@@ -399,7 +408,12 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {
-            "quit" => app.exit(0),
+            "quit" => {
+                // the window-state plugin saves whether the window was visible
+                // on exit; show it first so the next launch is not hidden
+                reveal_main_window(app);
+                app.exit(0);
+            }
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -409,11 +423,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
                 ..
             } = event
             {
-                if let Some(window) = tray.app_handle().get_webview_window("main") {
-                    let _ = window.show();
-                    let _ = window.unminimize();
-                    let _ = window.set_focus();
-                }
+                reveal_main_window(tray.app_handle());
             }
         });
 
@@ -432,16 +442,15 @@ fn main() {
         .plugin(tauri_plugin_window_state::Builder::new().build())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             // opening the app again while it is hidden in the tray brings it back
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.show();
-                let _ = window.unminimize();
-                let _ = window.set_focus();
-            }
+            reveal_main_window(app);
         }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .setup(|app| {
             setup_tray(app)?;
+            // always open the window on launch, even if the last exit happened
+            // while it was hidden in the tray and the window state remembers that
+            reveal_main_window(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

@@ -214,8 +214,8 @@ export function startLiveSession(event) {
   if (changed) persist();
 }
 
-// the window was hidden/kept in the tray while playing: bring it back when the
-// game ends so the updated playtime is on screen
+// the window is hidden in the tray while playing: only a failed launch brings
+// it back, a finished session just updates the playtime in place
 async function bringWindowBack() {
   try {
     const win = getCurrentWindow();
@@ -249,7 +249,6 @@ function finishSession(session) {
   );
 
   if (changed) persist();
-  bringWindowBack();
 }
 
 // writes every running session's current time. also called before the window
@@ -294,7 +293,6 @@ export async function recordSession(report) {
   );
 
   if (changed) await writeUpdateData();
-  bringWindowBack();
 }
 
 // close whatever the last run left open, at startup
