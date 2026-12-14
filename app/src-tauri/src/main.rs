@@ -8,7 +8,7 @@ use std::process::Command;
 use std::time::Duration;
 use std::vec::Vec;
 
-use f91_core::{Config, GameHint, Json, Launcher, SessionOptions, Source};
+use f91_core::{Config, Event, EventKind, GameHint, Json, Launcher, SessionOptions, Source};
 use tauri::Emitter;
 
 // launching, and working out which games are installed, comes from f91-core.
@@ -58,6 +58,15 @@ fn play_game(app: tauri::AppHandle, location: String) -> Result<(), String> {
                 return;
             }
         };
+
+        // Timer::run only reports process and stop events, so announce the
+        // session ourselves: the frontend needs `session_started` to start
+        // writing the running session's playtime every 30s
+        let info = timer.report();
+        let started = Event::new(EventKind::SessionStarted, f91_core::now())
+            .with_game(info.game.as_ref())
+            .with_session(&info);
+        emit_json(&app, "f91:event", started.to_json());
 
         match timer.run(|event| emit_json(&app, "f91:event", event.to_json())) {
             Ok(report) => emit_json(&app, "f91:report", report.to_json()),

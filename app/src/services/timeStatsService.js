@@ -6,18 +6,8 @@ import { libraryData, setLibraryData } from "@/stores/libraryStore.js";
 import { triggerToast } from "@/stores/toastStore.js";
 import { logError } from "@/utils/errorHandling";
 
-// playtime for every game, kept inside the game itself:
-//
-//   games[id].timeStats = {
-//     sessions: [{ startedAt, endedAt, seconds, cpuSeconds, processes, game }]
-//   }
-//
-// a session that is still running has `live: true`, no `endedAt`, and its
-// seconds are rewritten every LIVE_WRITE_INTERVAL, so a crash, a power cut or a
-// force quit costs at most that much time instead of the whole session.
-
 // how often a running session is written back to data.json
-const LIVE_WRITE_INTERVAL = 30_000;
+const LIVE_WRITE_INTERVAL = 1_000;
 
 // lower case, and one separator: a location typed with "/" still has to match a
 // path that f91 reports with "\"
@@ -83,6 +73,11 @@ function sameSession(live, report) {
 // these four work on a plain array and are what the store glue below calls, so
 // the rules can be read (and tested) without any store in the way
 
+// true while the session has not ended yet
+function isRunning(session) {
+  return session?.endedAt == null;
+}
+
 // the running session announced by a `session_started` event
 export function addLiveSession(sessions, event) {
   if (event?.event !== "session_started") return false;
@@ -92,7 +87,7 @@ export function addLiveSession(sessions, event) {
 
   const startedAt = session.startedAt ?? event.at;
   const known = sessions.some(
-    (existing) => existing.live && existing.startedAt === startedAt && existing.rootPid === session.rootPid,
+    (existing) => isRunning(existing) && existing.startedAt === startedAt && existing.rootPid === session.rootPid,
   );
   if (known) return false;
 
@@ -105,7 +100,6 @@ export function addLiveSession(sessions, event) {
     cpuSeconds: 0,
     processes: session.processes?.length ?? 0,
     game: session.game?.name ?? "",
-    live: true,
     updatedAt: startedAt,
   });
   return true;
@@ -116,7 +110,7 @@ export function advanceLiveSessions(sessions, now = new Date()) {
   let changed = false;
 
   for (const session of sessions) {
-    if (!session.live) continue;
+    if (!isRunning(session)) continue;
 
     const seconds = secondsSince(session.startedAt, now);
     if (seconds <= (session.seconds ?? 0)) continue;
@@ -137,7 +131,7 @@ export function finalizeSession(sessions, report) {
 
   let changed = false;
   for (let index = sessions.length - 1; index >= 0; index -= 1) {
-    if (sessions[index].live && sameSession(sessions[index], report)) {
+    if (isRunning(sessions[index]) && sameSession(sessions[index], report)) {
       sessions.splice(index, 1);
       changed = true;
     }
@@ -154,16 +148,15 @@ export function finalizeSession(sessions, report) {
   return changed;
 }
 
-// a session still marked live belongs to a run that never finished: keep the
+// a session without an `endedAt` belongs to a run that never finished: keep the
 // seconds written last and close it, rather than waiting for a report that will
 // never come. returns how many were closed
 export function recoverSessions(sessions) {
   let recovered = 0;
 
   for (const session of sessions) {
-    if (!session.live) continue;
+    if (!isRunning(session)) continue;
 
-    session.live = false;
     session.endedAt = session.updatedAt ?? session.startedAt;
     session.seconds = Math.max(session.seconds ?? 0, secondsSince(session.startedAt, new Date(session.endedAt)));
     recovered += 1;
@@ -194,7 +187,7 @@ async function persist() {
 // even if the final report never arrives)
 export function startLiveSession(event) {
   if (event?.event === "session_stopped" && event.session) {
-    finishLiveSession(event.session);
+    finishSession(event.session);
     return;
   }
   if (event?.event !== "session_started") return;
@@ -220,9 +213,9 @@ export function startLiveSession(event) {
   if (changed) persist();
 }
 
-// the session f91 stopped is already over: swap the live copy for the real one
-// and write it out right away
-function finishLiveSession(session) {
+// the session f91 stopped is already over: swap the running copy for the real
+// one and write it out right away
+function finishSession(session) {
   if (session?.alive) return;
 
   const ids = gamesFor(session);
@@ -247,23 +240,22 @@ function finishLiveSession(session) {
 // closes, so the last few seconds are not lost
 export async function flushLiveSessions() {
   const now = new Date();
-  let hasLive = false;
+  let hasRunning = false;
 
   setLibraryData(
     produce((data) => {
       for (const game of Object.values(data.games ?? {})) {
         const sessions = game?.timeStats?.sessions;
-        if (!sessions?.some((session) => session.live)) continue;
-        hasLive = true;
+        if (!sessions?.some(isRunning)) continue;
+        hasRunning = true;
         advanceLiveSessions(sessions, now);
       }
     }),
   );
 
   // while something is running the file is rewritten on every tick, so
-  // data.json always holds the latest playtime even if a second did not round
-  // over since the last write
-  if (hasLive) await persist();
+  // data.json always holds the latest playtime
+  if (hasRunning) await persist();
 }
 
 // appends the finished session to every game it belongs to and saves
@@ -373,14 +365,12 @@ export function secondsThisWeek(game, now = new Date()) {
 
 // seconds of the session that is running right now, 0 when there is none
 export function liveSeconds(game) {
-  return (game?.timeStats?.sessions ?? [])
-    .filter((session) => session.live)
-    .reduce((sum, session) => sum + (session.seconds ?? 0), 0);
+  return (game?.timeStats?.sessions ?? []).filter(isRunning).reduce((sum, session) => sum + (session.seconds ?? 0), 0);
 }
 
 // true while this game has a session that is still running
 export function isPlaying(game) {
-  return (game?.timeStats?.sessions ?? []).some((session) => session.live);
+  return (game?.timeStats?.sessions ?? []).some(isRunning);
 }
 
 // "12.4h", "48m", "0m"
