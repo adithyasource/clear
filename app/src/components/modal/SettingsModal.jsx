@@ -198,11 +198,22 @@ export function SettingsModal() {
           >
             <Show
               when={libraryData.userSettings.closeToTray}
-              fallback={<div class="">{translateText("settings.close_to_tray")}</div>}
+              fallback={<span class="">{translateText("settings.close_to_tray")}</span>}
             >
-              <div class="relative">
-                <div class="">{translateText("settings.close_to_tray")}</div>
-                <div class="absolute inset-0 opacity-70 blur-[5px]">{translateText("settings.close_to_tray")}</div>
+              <div class="tooltip-bottom inline-block w-max">
+                <div class="relative">
+                  <div class="">{translateText("settings.close_to_tray")}</div>
+                  <div class="absolute inset-0 opacity-70 blur-[5px]">{translateText("settings.close_to_tray")}</div>
+                </div>
+                <Tooltip
+                  content={
+                    <div>
+                      turning this off and closing a game fully while a
+                      <br />
+                      game is running will stop tracking playtime
+                    </div>
+                  }
+                />
               </div>
             </Show>
           </button>

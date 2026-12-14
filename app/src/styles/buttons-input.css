@@ -37,7 +37,6 @@ button {
   transition:
     transform 120ms ease,
     filter 120ms ease;
-  will-change: transform;
 }
 
 button:active {

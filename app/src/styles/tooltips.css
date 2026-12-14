@@ -4,6 +4,18 @@
   position: relative;
 }
 
+/* while a tooltip is showing, lift its host above its neighbours: many hosts
+   (backdrop-blur buttons, transformed cards, ...) form their own stacking
+   context, so the tip inside would otherwise be painted under later siblings.
+   hosts that already carry a z-* class manage their own layer and are left
+   alone, as are press-image cards (their images overlap each other on purpose),
+   so hovering them does not pull them forward */
+[class*="tooltip-"]:not([class*="z-"]):not(.press-image):hover,
+body.user-is-tabbing [class*="tooltip-"]:not([class*="z-"]):not(.press-image):focus,
+[class*="tooltip-"]:not([class*="z-"]):not(.press-image):focus-within {
+  z-index: 99999999;
+}
+
 .tip-content {
   position: absolute;
   z-index: 99999999;

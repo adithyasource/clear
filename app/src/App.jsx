@@ -214,7 +214,7 @@ function App() {
         <Show when={libraryData.userSettings.showSideBar === false && windowWidth() >= 1000}>
           <button
             type="button"
-            class="fixed! tooltip-delayed-left card-hover top-8 right-7 z-20 w-[25.25px] cursor-pointer p-2 duration-150"
+            class="fixed! tooltip-delayed-left card-hover top-8 right-7 z-40 w-[25.25px] cursor-pointer p-2 duration-150"
             onClick={() => {
               toggleSideBar();
             }}
@@ -224,7 +224,7 @@ function App() {
           </button>
         </Show>
         <Show when={libraryData.userSettings.showSideBar && windowWidth() >= 1000}>
-          <div class="fixed top-0 left-0 z-10 w-[calc(10rem+10%)]">
+          <div class="fixed top-0 left-0 z-40 w-[calc(10rem+10%)]">
             <SideBar />
           </div>
         </Show>
